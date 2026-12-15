@@ -1,9 +1,7 @@
 // app/(app)/c/[classCode]/bacheca-dati.ts
 import "server-only";
 import {
-  getPoll,
-  hasVoted,
-  isPollClosed,
+  openUnvotedPolls,
   listMyReadPostIds,
   listPosts,
   listUpcomingDeadlines,
@@ -48,13 +46,8 @@ export async function caricaDatiBacheca(
   );
   const nuoviPosts = nuoviCandidati.filter((p) => !vistiMiei.has(p.id));
   const pollPosts = attivi.filter((p) => p.type === "poll");
-  const pollDettagli = await Promise.all(pollPosts.map((p) => getPoll(p.id)));
-  const apertiTutti = pollPosts.filter((_, i) => {
-    const poll = pollDettagli[i];
-    return poll !== null && poll !== undefined && !isPollClosed(poll);
-  });
-  const hoVotato = await Promise.all(apertiTutti.map((p) => hasVoted(p.id)));
-  const sondaggiAperti = apertiTutti.filter((_, i) => !hoVotato[i]);
+  const aperti = await openUnvotedPolls(pollPosts.map((p) => p.id));
+  const sondaggiAperti = pollPosts.filter((p) => aperti.has(p.id));
 
   return { allPosts, attivi, evidenzaPosts, nuoviPosts, deadlines, sondaggiAperti };
 }

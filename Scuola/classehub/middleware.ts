@@ -38,5 +38,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Tutto tranne asset statici e immagini ottimizzate.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|ico)$).*)"],
 };

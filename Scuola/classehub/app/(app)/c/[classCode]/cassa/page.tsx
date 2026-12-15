@@ -80,7 +80,9 @@ export default async function CassaPage({
     ? null
     : await getClassCashTotal(ctx.klass.id);
   const miaQuota = saldoPersonaleCents(items, ctx.user.id);
-  const contestoSaldo = testoSaldoPersonale(miaQuota);
+  const contestoSaldo = testoSaldoPersonale(miaQuota, items.some(({ shares }) =>
+    shares.some((share) => share.user_id === ctx.user.id)
+  ));
 
   // Filtri: per tipo (solo per la lista del genitore, che resta com'era).
   const kindFiltro =

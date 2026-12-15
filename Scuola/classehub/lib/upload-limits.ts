@@ -8,5 +8,6 @@ export const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export const ALLOWED_PHOTO_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
+  "application/pdf": "pdf",
   "image/png": "png",
 };

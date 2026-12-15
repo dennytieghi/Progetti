@@ -37,10 +37,12 @@ export async function GET(
   const { classCode } = await params;
   const ctx = await requireActiveMembership(classCode);
 
-  let [items, members] = await Promise.all([
+  const result = await Promise.all([
     listCashMovementsWithShares(ctx.klass.id),
     listActiveMembers(ctx.klass.id),
-  ]);
+  ]).catch(() => null);
+  if (!result) return new Response("Esportazione non disponibile. Riprova.", { status: 503 });
+  let [items, members] = result;
 
   // Stessi filtri della pagina Cassa: il file contiene quello che vedi.
   const query = new URL(request.url).searchParams;

@@ -62,10 +62,11 @@ export function movimentiPersonali(
 }
 
 /** La riga di contesto sotto "Quanto ti resta" (ADR-017). */
-export function testoSaldoPersonale(cents: number): {
+export function testoSaldoPersonale(cents: number, haMovimenti = true): {
   testo: string;
   negativo: boolean;
 } {
+  if (!haMovimenti) return { testo: "Non hai ancora movimenti.", negativo: false };
   if (cents === 0) return { testo: it.cassa.quantoRestaZero, negativo: false };
   const importo = formatEuroCents(Math.abs(cents));
   if (cents > 0) {

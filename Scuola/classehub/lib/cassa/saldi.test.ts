@@ -21,3 +21,7 @@ describe("testoSaldoPersonale", () => {
     expect(r.negativo).toBe(true);
   });
 });
+
+test("senza quote il saldo zero non implica una spesa", () => {
+  expect(testoSaldoPersonale(0, false).testo).toBe("Non hai ancora movimenti.");
+});

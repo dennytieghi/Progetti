@@ -104,20 +104,22 @@ export async function listClassesForUser(
   userId: string
 ): Promise<Array<{ membership: MembershipRow; klass: ClassRow }>> {
   const supabase = await supabaseServer();
-  const { data: memberships } = await supabase
+  const { data: memberships, error: membershipError } = await supabase
     .from("memberships")
     .select("*")
     .eq("user_id", userId)
     .in("status", ["active", "pending"])
     .order("joined_at", { ascending: true });
-  if (!memberships || memberships.length === 0) return [];
+  if (membershipError || !memberships) throw new Error("Iscrizioni non disponibili");
+  if (memberships.length === 0) return [];
 
   const classIds = memberships.map((m) => m.class_id);
-  const { data: classes } = await supabaseAdmin()
+  const { data: classes, error: classError } = await supabaseAdmin()
     .from("classes")
     .select("*")
     .in("id", classIds);
 
+  if (classError || !classes) throw new Error("Classi non disponibili");
   return (memberships as MembershipRow[])
     .map((membership) => {
       const klass = (classes as ClassRow[] | null)?.find(
@@ -212,15 +214,19 @@ export async function listPosts(
   opts: { includeArchived?: boolean } = {}
 ): Promise<PostRow[]> {
   const supabase = await supabaseServer();
-  let query = supabase
-    .from("posts")
-    .select("*")
-    .eq("class_id", classId)
-    .order("pinned", { ascending: false })
-    .order("created_at", { ascending: false });
-  if (!opts.includeArchived) query = query.eq("archived", false);
-  const { data } = await query;
-  return (data as PostRow[] | null) ?? [];
+  const posts: PostRow[] = [];
+  const size = 200;
+  for (let offset = 0; ; offset += size) {
+    let query = supabase.from("posts").select("*").eq("class_id", classId)
+      .order("pinned", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+    if (!opts.includeArchived) query = query.eq("archived", false);
+    const { data, error } = await query.range(offset, offset + size - 1);
+    if (error || !data) throw new Error("Bacheca non disponibile");
+    posts.push(...(data as PostRow[]));
+    if (data.length < size) return posts;
+  }
 }
 
 /** Scadenze future non archiviate, dalla più vicina. */
@@ -388,18 +394,20 @@ export async function listCashMovementsWithShares(
   classId: string
 ): Promise<MovimentoConQuote[]> {
   const supabase = await supabaseServer();
-  const { data: movements } = await supabase
+  const { data: movements, error: movementError } = await supabase
     .from("cash_movements")
     .select("*")
     .eq("class_id", classId)
     .order("created_at", { ascending: false });
+  if (movementError || !movements) throw new Error("Movimenti non disponibili");
   const rows = (movements as CashMovementRow[] | null) ?? [];
   if (rows.length === 0) return [];
 
-  const { data: shares } = await supabase
+  const { data: shares, error: shareError } = await supabase
     .from("cash_shares")
     .select("*")
     .in("movement_id", rows.map((m) => m.id));
+  if (shareError || !shares) throw new Error("Quote non disponibili");
   const shareRows = (shares as CashShareRow[] | null) ?? [];
 
   return rows.map((movement) => ({
@@ -540,4 +548,18 @@ export async function countRecentRequests(
     .in("status", ["open", "handled"])
     .gte("created_at", dayAgo);
   return count ?? 0;
+}
+
+export async function openUnvotedPolls(ids: string[]): Promise<Set<string>> {
+  const result = new Set<string>();
+  if (!ids.length) return result;
+  const db = await supabaseServer();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await db.rpc("open_unvoted_polls", {
+      target_posts: ids.slice(i, i + 200),
+    });
+    if (error || !Array.isArray(data)) throw new Error("Sondaggi non disponibili");
+    for (const id of data) result.add(id);
+  }
+  return result;
 }

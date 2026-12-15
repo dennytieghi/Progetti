@@ -85,12 +85,12 @@
 ## V1.1 — Post-pilota (dopo feedback reale)
 - Notifiche push web (per chi accetta).
 - Email digest opzionale.
-- Allegati PDF.
+- Allegati PDF implementati per Materiale, da collaudare.
 - Export sondaggio in CSV.
 - "Marca come letto" per il rappresentante.
 
 ## V2 — Espansione
-- Multi-classe per rappresentante (chi ha due figli in scuole diverse).
+- Validare il cambio classe e ruolo implementato in V1.5 (TEST_PLAN §18).
 - Calendario esportabile `.ics`.
 - Ruolo insegnante (read+write ristretto).
 - Analytics minima (partecipazione sondaggi, letti).

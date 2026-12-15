@@ -75,7 +75,7 @@ async function createSimplePost(
     return { error: parsed.error.issues[0]?.message ?? it.common.erroreGenerico };
   }
 
-  // Foto opzionale, solo per Materiale (ADR-004: foto sì, PDF no).
+  // Un allegato facoltativo per Materiale, foto o PDF.
   let photoPath: string | null = null;
   if (type === "material") {
     const photo = formData.get("photo");

@@ -67,13 +67,8 @@
   --color-sondaggio-tint-ink: #1e4cb8;
   --color-materiale-tint-ink: #0e7a54;
 
-  /*
-    Font del redesign (docs/DESIGN.md), caricati in app/layout.tsx
-    con next/font (variabili --font-space-grotesk / --font-inter
-    definite sul body). Utility generate: font-display e font-body.
-  */
-  --font-display: var(--font-space-grotesk), var(--font-sans);
-  --font-body: var(--font-inter), var(--font-sans);
+  --font-display: "Space Grotesk Variable", var(--font-sans);
+  --font-body: "Inter Variable", var(--font-sans);
 }
 
 @layer base {

@@ -1,7 +1,7 @@
 # TEST_PLAN — ClasseHub (test manuale end-to-end)
 
 Ogni riga: esegui il passo e spunta se il risultato corrisponde.
-Ambiente: `corepack pnpm dev`, dati puliti (cancella `.data/` prima di iniziare).
+Ambiente: `corepack pnpm dev`, progetto Supabase di prova dedicato (vedi SETUP.md).
 Usa due browser (normale + incognito) per i due ruoli.
 
 > **Esito verifica del 7 luglio 2026**: tutti i passi `[x]` passano

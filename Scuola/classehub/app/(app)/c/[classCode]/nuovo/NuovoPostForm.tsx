@@ -166,7 +166,7 @@ export function NuovoPostForm({
             id="photo"
             name="photo"
             type="file"
-            accept="image/jpeg,image/png"
+            accept="image/jpeg,image/png,application/pdf"
             className="py-2.5"
             onChange={onPhotoChange}
           />

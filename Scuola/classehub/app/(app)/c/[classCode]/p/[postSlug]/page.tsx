@@ -138,7 +138,12 @@ export default async function PostDetailPage({
           </p>
         )}
 
-        {post.photo_path && (
+        {post.photo_path?.endsWith(".pdf") ? (
+          <a className="mt-4 inline-block rounded-lg bg-brand px-5 py-3 text-white"
+            href={`/c/${classCode}/foto/${post.photo_path}`} download>
+            Scarica il PDF
+          </a>
+        ) : post.photo_path && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={`/c/${classCode}/foto/${post.photo_path}`}

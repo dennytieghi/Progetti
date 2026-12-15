@@ -25,13 +25,13 @@ Setup e variabili d'ambiente in `docs/SETUP.md`. Roadmap in
 corepack pnpm install
 corepack pnpm dev
 ```
-Nessuna configurazione necessaria: apri http://localhost:3000 e usa il
-pulsante "Apri il link dell'email (demo)" al posto delle email vere.
-Per ripartire da zero cancella la cartella `.data/`.
+Prima di avviare il server configura Supabase e .env.local seguendo
+[SETUP](docs/SETUP.md). Usa dati sintetici su un progetto separato.
+In modalità demo usa il link mostrato a schermo.
 
 ## Deploy
-Vercel (prod) + Supabase eu-central-1. Prima del deploy serve il
-passaggio a Supabase descritto in `docs/SETUP.md`.
+Segui [il piano pilota](docs/PILOTA.md). Applica la migrazione dei
+sondaggi in staging prima di distribuire il codice.
 
 ## Licenza
 Progetto personale. Da decidere prima di eventuale open source.

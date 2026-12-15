@@ -20,6 +20,9 @@ export async function GET(
 
   return new NextResponse(new Uint8Array(photo.data), {
     headers: {
+      ...(photo.contentType === "application/pdf"
+        ? { "Content-Disposition": 'attachment; filename="materiale.pdf"' }
+        : {}),
       "Content-Type": photo.contentType,
       "Cache-Control": "private, max-age=3600",
     },

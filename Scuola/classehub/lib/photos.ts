@@ -21,6 +21,10 @@ export async function savePhoto(
   if (!ext) return { ok: false, error: it.nuovo.fotoErroreTipo };
   if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: it.nuovo.fotoErroreDimensione };
 
+  if (ext === "pdf" && await file.slice(0, 5).text() !== "%PDF-") {
+    return { ok: false, error: "Il PDF non è valido. Scegli un altro documento." };
+  }
+
   const name = `${randomUUID()}.${ext}`;
   const supabase = await supabaseServer();
   const { error } = await supabase.storage
@@ -31,7 +35,7 @@ export async function savePhoto(
 }
 
 /** Nome file rigido (uuid.ext): blocca ogni path traversal. */
-const SAFE_NAME = /^[a-f0-9-]{36}\.(jpg|png)$/;
+const SAFE_NAME = /^[a-f0-9-]{36}\.(jpg|png|pdf)$/;
 
 export async function readPhoto(
   classId: string,
@@ -45,6 +49,6 @@ export async function readPhoto(
   if (error || !data) return null;
   return {
     data: Buffer.from(await data.arrayBuffer()),
-    contentType: name.endsWith(".png") ? "image/png" : "image/jpeg",
+    contentType: name.endsWith(".pdf") ? "application/pdf" : name.endsWith(".png") ? "image/png" : "image/jpeg",
   };
 }

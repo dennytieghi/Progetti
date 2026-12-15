@@ -30,6 +30,7 @@ export default async function BachecaPage({
 }: {
   params: Promise<{ classCode: string }>;
   searchParams: Promise<{
+    limite?: string;
     tipo?: string;
     vista?: string;
     archiviati?: string;
@@ -37,7 +38,13 @@ export default async function BachecaPage({
   }>;
 }) {
   const { classCode } = await params;
-  const { tipo, vista, archiviati, eliminato } = await searchParams;
+  const { tipo, vista, archiviati, eliminato, limite } = await searchParams;
+  const count = Number(limite);
+  const max = Number.isSafeInteger(count) && count >= 20 ? count : 20;
+  const more = new URLSearchParams({ limite: String(max + 20) });
+  if (tipo) more.set("tipo", tipo);
+  if (vista) more.set("vista", vista);
+  if (archiviati === "1") more.set("archiviati", "1");
   const ctx = await requireActiveMembership(classCode);
 
   const showArchived = ctx.isRepresentative && archiviati === "1";
@@ -205,12 +212,16 @@ export default async function BachecaPage({
         </EmptyState>
       ) : (
         <ul className="space-y-2.5">
-          {posts.map((post) => (
+          {posts.slice(0, max).map((post) => (
             <li key={post.id}>
               <PostCard post={post} classCode={classCode} />
             </li>
           ))}
         </ul>
+      )}
+      {posts.length > max && (
+        <Link href={`/c/${classCode}?${more}`} scroll={false} prefetch={false}
+          className={buttonClasses("primary", "md")}>Mostra altri</Link>
       )}
     </div>
   );
