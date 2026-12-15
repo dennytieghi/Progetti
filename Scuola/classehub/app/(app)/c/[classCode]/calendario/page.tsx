@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pin } from "lucide-react";
-import { PannelloBacheca } from "../PannelloBacheca";
+import { impegni } from "@/lib/agenda";
 import { caricaDatiBacheca } from "../bacheca-dati";
 import { POST_TYPE_STYLE } from "@/components/posts/type-style";
 import { PostCard } from "@/components/posts/PostCard";
@@ -20,7 +20,7 @@ import {
 import { it } from "@/lib/i18n/it";
 import { cn } from "@/lib/cn";
 
-export const metadata = { title: `${it.calendario.titolo} — ${it.app.name}` };
+export const metadata = { title: `Agenda — ${it.app.name}` };
 
 export default async function CalendarioPage({
   params,
@@ -40,7 +40,9 @@ export default async function CalendarioPage({
   const ancora = dataValida(sp.data) ? sp.data : oggi;
   const selezionato = dataValida(sp.giorno) ? sp.giorno : null;
 
-  const perGiorno = raggruppaPerGiorno(dati.attivi);
+  const perGiorno = raggruppaPerGiorno(
+    dati.attivi.map((p) => (dati.polls[p.id] ? { ...p, created_at: dati.polls[p.id]!.fine } : p)),
+  );
   const [anno, mese] = [Number(ancora.slice(0, 4)), Number(ancora.slice(5, 7))];
   const settimane: CellaGiorno[][] =
     vista === "mese"
@@ -51,7 +53,7 @@ export default async function CalendarioPage({
   function url(over: { vista?: string; data?: string; giorno?: string | null }): string {
     const q = new URLSearchParams();
     const v = over.vista ?? vista;
-    if (v !== "mese") q.set("vista", v);
+    q.set("vista", v);
     const d = over.data ?? ancora;
     if (d !== oggi) q.set("data", d);
     const g = over.giorno === undefined ? selezionato : over.giorno;
@@ -67,8 +69,8 @@ export default async function CalendarioPage({
     vista === "mese"
       ? capitalizza(
           new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" }).format(
-            new Date(`${ancora.slice(0, 7)}-01T12:00:00Z`)
-          )
+            new Date(`${ancora.slice(0, 7)}-01T12:00:00Z`),
+          ),
         )
       : it.calendario.settimanaDal
           .replace("{dal}", giornoBreveIt(settimane[0]![0]!.data))
@@ -93,25 +95,68 @@ export default async function CalendarioPage({
             weekday: "long",
             day: "numeric",
             month: "long",
-          }).format(new Date(`${giorniElenco[0]}T12:00:00Z`))
+          }).format(new Date(`${giorniElenco[0]}T12:00:00Z`)),
         )
       : titoloPeriodo;
 
-  const nome = (ctx.profile?.display_name ?? "").trim().split(/\s+/)[0] ?? "";
-
+  const elenco = sp.vista !== "mese" && sp.vista !== "settimana" && !sp.data && !sp.giorno;
+  const tabs = (
+    <>
+      <h1 className="mb-3 text-[30px] font-bold">Agenda</h1>
+      <nav
+        aria-label="Vista agenda"
+        className="flex rounded-2xl border border-hairline bg-white p-1"
+      >
+        {["Prossimi", "Settimana", "Mese"].map((label, i) => {
+          const key = i === 1 ? "settimana" : "mese";
+          return (
+            <Link
+              key={label}
+              aria-current={(i === 0 ? elenco : !elenco && vista === key) ? "page" : undefined}
+              href={i === 0 ? base : url({ vista: key, giorno: null })}
+              className="flex min-h-12 flex-1 items-center justify-center rounded-xl text-[15px] font-semibold aria-[current=page]:bg-brand aria-[current=page]:text-white"
+            >
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+    </>
+  );
+  if (elenco) {
+    const agenda = impegni(dati.attivi, dati.polls, oggi, false);
+    return (
+      <div>
+        {tabs}
+        {!agenda.length && (
+          <p className="my-6 rounded-2xl bg-white p-5">
+            Nessuna scadenza o votazione in arrivo. Puoi consultare gli avvisi nella vista Mese.
+          </p>
+        )}
+        {agenda.map(({ post, giorno }, i) => (
+          <div key={post.id} className="mt-3">
+            {agenda[i - 1]?.giorno !== giorno && (
+              <h2 className="mb-3 mt-6 text-xl font-bold">
+                {giorno === oggi
+                  ? "Oggi · "
+                  : giorno === aggiungiGiorni(oggi, 1)
+                    ? "Domani · "
+                    : ""}
+                {capitalizza(giornoLungoIt(giorno))}
+              </h2>
+            )}
+            <PostCard classCode={classCode} post={post} poll={dati.polls[post.id]} />
+          </div>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="font-body">
-      <PannelloBacheca
-        classCode={classCode}
-        nome={nome}
-        isRepresentative={ctx.isRepresentative}
-        dati={dati}
-        attiva="calendario"
-      />
-
+      {tabs}
       {/* Testata del calendario: periodo + navigazione + vista */}
       <div className="mb-4 mt-[26px] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <Link
             href={url({ data: prec, giorno: null })}
             aria-label={it.calendario.periodoPrec}
@@ -119,7 +164,7 @@ export default async function CalendarioPage({
           >
             <ChevronLeft className="size-5" aria-hidden />
           </Link>
-          <h2 className="min-w-40 text-center font-display text-[22px] font-bold">
+          <h2 className="min-w-32 text-center font-display text-[18px] sm:text-[22px] font-bold">
             {titoloPeriodo}
           </h2>
           <Link
@@ -131,31 +176,10 @@ export default async function CalendarioPage({
           </Link>
           <Link
             href={url({ data: oggi, giorno: null })}
-            className="ml-1 flex min-h-12 items-center rounded-full border border-hairline px-4 text-[15px] font-semibold text-ink-soft hover:border-brand hover:text-ink"
+            className="ml-1 flex min-h-12 items-center rounded-full border border-hairline px-3 text-[15px] font-semibold text-ink-soft hover:border-brand hover:text-ink"
           >
             {it.calendario.oggi}
           </Link>
-        </div>
-        <div className="flex gap-1 rounded-full border border-hairline p-1">
-          {(
-            [
-              { key: "settimana", label: it.calendario.vistaSettimana },
-              { key: "mese", label: it.calendario.vistaMese },
-            ] as const
-          ).map((v) => (
-            <Link
-              key={v.key}
-              href={url({ vista: v.key, giorno: null })}
-              className={cn(
-                "flex min-h-10 items-center rounded-full px-4 text-[15px] font-semibold",
-                vista === v.key
-                  ? "bg-brand text-white"
-                  : "text-ink-soft hover:bg-paper-hover hover:text-ink"
-              )}
-            >
-              {v.label}
-            </Link>
-          ))}
         </div>
       </div>
 
@@ -176,9 +200,9 @@ export default async function CalendarioPage({
             const stile = dominante ? POST_TYPE_STYLE[dominante] : null;
             const haScadenza = posts.some((p) => p.type === "deadline");
             const haPinnato = posts.some((p) => p.pinned);
-            const tipiPresenti = [
-              ...new Set(posts.map((p) => p.type)),
-            ].map((t) => POST_TYPE_STYLE[t].dot);
+            const tipiPresenti = [...new Set(posts.map((p) => p.type))].map(
+              (t) => POST_TYPE_STYLE[t].dot,
+            );
             const eSelezionato = cella.data === selezionato;
             const eOggi = cella.data === oggi;
             const href = cella.nelMese
@@ -188,7 +212,7 @@ export default async function CalendarioPage({
               <Link
                 key={cella.data}
                 href={href}
-                aria-label={giornoLungoIt(cella.data)}
+                aria-label={giornoLungoIt(cella.data) + ", " + posts.length + " contenuti"}
                 className={cn(
                   "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[10px] border text-[16px]",
                   vista === "settimana" && "min-h-20",
@@ -200,23 +224,17 @@ export default async function CalendarioPage({
                   eSelezionato && (stile ? stile.chip : "bg-brand text-white"),
                   eSelezionato && "font-bold",
                   eOggi && "ring-2 ring-brand ring-offset-1",
-                  haScadenza && !eSelezionato ? "border-scadenza" : "border-transparent"
+                  haScadenza && !eSelezionato ? "border-scadenza" : "border-transparent",
                 )}
               >
                 {haPinnato && (
-                  <Pin
-                    aria-hidden
-                    className="absolute right-1 top-1 size-3 text-urgente"
-                  />
+                  <Pin aria-hidden className="absolute right-1 top-1 size-3 text-urgente" />
                 )}
                 {Number(cella.data.slice(8, 10))}
                 {tipiPresenti.length > 0 && (
                   <span aria-hidden className="flex gap-0.5">
                     {tipiPresenti.map((dot) => (
-                      <span
-                        key={dot}
-                        className={cn("size-[7px] rounded-full", dot)}
-                      />
+                      <span key={dot} className={cn("size-[7px] rounded-full", dot)} />
                     ))}
                   </span>
                 )}
@@ -227,14 +245,14 @@ export default async function CalendarioPage({
       </div>
 
       <div className="mb-4 mt-[26px] flex items-center gap-2.5">
-        <span className="whitespace-nowrap text-[15px] font-bold uppercase tracking-[0.07em] text-ink-faint">
+        <span className="text-[15px] font-bold uppercase tracking-[0.07em] text-ink-faint">
           {titoloElenco}
         </span>
         <span aria-hidden className="h-px flex-1 bg-hairline" />
         {giorniElenco.length === 1 && (
           <Link
             href={url({ giorno: null })}
-            className="whitespace-nowrap text-[15px] font-semibold text-brand underline underline-offset-4"
+            className="text-[15px] font-semibold text-brand underline underline-offset-4"
           >
             {vista === "mese" ? it.calendario.mostraMese : it.calendario.mostraSettimana}
           </Link>
@@ -244,16 +262,14 @@ export default async function CalendarioPage({
       {postPeriodo.length === 0 ? (
         <EmptyState
           emoji="🗓️"
-          title={
-            giorniElenco.length === 1 ? it.calendario.vuotoGiorno : it.calendario.vuoto
-          }
+          title={giorniElenco.length === 1 ? it.calendario.vuotoGiorno : it.calendario.vuoto}
           text=""
         />
       ) : (
         <ul className="space-y-2.5">
           {[...inEvidenza, ...altri].map((post) => (
             <li key={post.id}>
-              <PostCard post={post} classCode={classCode} />
+              <PostCard post={post} classCode={classCode} poll={dati.polls[post.id]} />
             </li>
           ))}
         </ul>
@@ -269,7 +285,7 @@ function capitalizza(s: string): string {
 /** "2026-07-06" → "6 lug" (per il titolo della settimana). */
 function giornoBreveIt(ymd: string): string {
   return new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short" }).format(
-    new Date(`${ymd}T12:00:00Z`)
+    new Date(`${ymd}T12:00:00Z`),
   );
 }
 

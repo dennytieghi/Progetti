@@ -219,7 +219,7 @@ export const it = {
     noticeSpiega: "Una comunicazione da leggere. Es. “Venerdì niente mensa”.",
     deadlineSpiega: "Qualcosa da fare entro una data. Es. “Moduli entro il 12”.",
     pollSpiega: "Una domanda con opzioni. I genitori votano in modo anonimo.",
-    materialSpiega: "Cosa portare o comprare, con foto se serve.",
+    materialSpiega: "Cosa portare o comprare, con foto o PDF.",
     titoloLabel: "Titolo",
     titoloEsempio: "Es. Consegna moduli mensa",
     testoLabel: "Testo",
@@ -295,12 +295,12 @@ export const it = {
   },
 
   sondaggio: {
-    vota: "Vota",
+    vota: "Invia voto",
     votaSpiega: "Il voto è anonimo. Puoi scegliere più di una risposta.",
     risultati: "Risultati",
     voti: "voti",
     voto: "voto",
-    haiVotato: "Hai votato. Ecco i risultati finora:",
+    haiVotato: "Voto registrato. Ecco i risultati finora.",
     chiusoTesto: "Il sondaggio è chiuso. Ecco i risultati:",
     chiudiOra: "Chiudi il sondaggio adesso",
     chiudiConfermaTitolo: "Vuoi chiudere il sondaggio?",

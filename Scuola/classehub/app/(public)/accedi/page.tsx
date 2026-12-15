@@ -1,3 +1,4 @@
+import { ritorno } from "@/lib/auth/ritorno";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -12,10 +13,11 @@ export const metadata = { title: `${it.accedi.titolo} — ${it.app.name}` };
 export default async function AccediPage({
   searchParams,
 }: {
-  searchParams: Promise<{ inviato?: string; demo?: string }>;
+  searchParams: Promise<{ next?: string; inviato?: string; demo?: string }>;
 }) {
   const { inviato, demo } = await searchParams;
 
+  const next = ritorno((await searchParams).next);
   return (
     <div className="mx-auto max-w-md space-y-6 font-body">
       <div className="pt-6 text-center">
@@ -28,9 +30,7 @@ export default async function AccediPage({
           <Banner tone="success">{it.accedi.inviato}</Banner>
           {demo && demo.startsWith("/auth/callback") && (
             <Card className="space-y-2 border-warning/40 bg-warning-light">
-              <p className="text-[15px] font-semibold">
-                {it.controllaEmail.demoTitolo}
-              </p>
+              <p className="text-[15px] font-semibold">{it.controllaEmail.demoTitolo}</p>
               <p className="text-[15px]">{it.controllaEmail.demoTesto}</p>
               <Link href={demo} className={buttonClasses("primary", "lg")}>
                 {it.controllaEmail.demoBottone}
@@ -41,10 +41,24 @@ export default async function AccediPage({
         </div>
       )}
 
+      {next && (
+        <p className="text-center">
+          Dopo l’accesso tornerai{" "}
+          {next.endsWith("/cassa") ? "alla cassa" : "al contenuto condiviso"}.
+        </p>
+      )}
       <Card>
-        <AccediForm />
+        <AccediForm next={next} />
       </Card>
 
+      {next && (
+        <Link
+          className="flex min-h-12 items-center justify-center text-center font-semibold text-brand"
+          href={`/entra?codice=${next.split("/")[2]}&next=${encodeURIComponent(next)}`}
+        >
+          Prima volta? Chiedi di entrare nella classe
+        </Link>
+      )}
       {process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "1" && (
         <>
           <div className="flex items-center gap-3">
@@ -52,7 +66,7 @@ export default async function AccediPage({
             <span className="text-[15px] text-ink-faint">{it.accedi.oppure}</span>
             <span aria-hidden className="h-px flex-1 bg-hairline" />
           </div>
-          <GoogleButton />
+          <GoogleButton next={next} />
         </>
       )}
     </div>

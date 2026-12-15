@@ -6,6 +6,7 @@
 export function formatDateIt(iso: string, opts: { weekday?: boolean } = {}): string {
   const date = new Date(iso);
   return new Intl.DateTimeFormat("it-IT", {
+    timeZone: "Europe/Rome",
     weekday: opts.weekday === false ? undefined : "long",
     day: "numeric",
     month: "long",
@@ -15,6 +16,7 @@ export function formatDateIt(iso: string, opts: { weekday?: boolean } = {}): str
 export function formatDateTimeIt(iso: string): string {
   const date = new Date(iso);
   return new Intl.DateTimeFormat("it-IT", {
+    timeZone: "Europe/Rome",
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -26,6 +28,7 @@ export function formatDateTimeIt(iso: string): string {
 export function formatShortDateIt(iso: string): string {
   const date = new Date(iso);
   return new Intl.DateTimeFormat("it-IT", {
+    timeZone: "Europe/Rome",
     day: "numeric",
     month: "short",
     year: "numeric",

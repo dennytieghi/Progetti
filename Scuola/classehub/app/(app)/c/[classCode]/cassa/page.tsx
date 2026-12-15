@@ -1,3 +1,4 @@
+import { situazione } from "@/lib/cassa/situazione";
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { Banner } from "@/components/shared/Banner";
@@ -45,8 +46,7 @@ export default async function CassaPage({
   }>;
 }) {
   const { classCode } = await params;
-  const { fatto, modificata, dichiarata, confermata, rifiutata, errore, tipo } =
-    await searchParams;
+  const { fatto, modificata, dichiarata, confermata, rifiutata, errore, tipo } = await searchParams;
   const ctx = await requireActiveMembership(classCode);
 
   const [items, members] = await Promise.all([
@@ -56,9 +56,7 @@ export default async function CassaPage({
   const mieDichiarazioni = !ctx.isRepresentative
     ? await listMyDeclarations(ctx.klass.id, ctx.user.id)
     : [];
-  const daConfermare = ctx.isRepresentative
-    ? await listPendingDeclarations(ctx.klass.id)
-    : [];
+  const daConfermare = ctx.isRepresentative ? await listPendingDeclarations(ctx.klass.id) : [];
 
   const memberOptions: MemberOption[] = members.map((m) => ({
     userId: m.membership.user_id,
@@ -76,17 +74,16 @@ export default async function CassaPage({
   // Se la RPC del genitore non risponde, torna null: la riga in fondo
   // alla pagina semplicemente sparisce, niente errore mostrato.
   const totaleClasseRep = saldoCassaCents(items.map((i) => i.movement));
-  const totaleClasseGenitore = ctx.isRepresentative
-    ? null
-    : await getClassCashTotal(ctx.klass.id);
+  const totaleClasseGenitore = ctx.isRepresentative ? null : await getClassCashTotal(ctx.klass.id);
   const miaQuota = saldoPersonaleCents(items, ctx.user.id);
-  const contestoSaldo = testoSaldoPersonale(miaQuota, items.some(({ shares }) =>
-    shares.some((share) => share.user_id === ctx.user.id)
-  ));
-
+  const haQuote = items.some(({ shares }) => shares.some((share) => share.user_id === ctx.user.id));
+  const contestoSaldo = testoSaldoPersonale(miaQuota, haQuote);
+  const attesa = mieDichiarazioni
+    .filter((d) => d.status === "pending")
+    .reduce((n, d) => n + d.amount_cents, 0);
+  const stato = situazione(miaQuota, haQuote, attesa);
   // Filtri: per tipo (solo per la lista del genitore, che resta com'era).
-  const kindFiltro =
-    tipo === "versamenti" ? "deposit" : tipo === "spese" ? "expense" : null;
+  const kindFiltro = tipo === "versamenti" ? "deposit" : tipo === "spese" ? "expense" : null;
   let visibili = items;
   if (kindFiltro) visibili = visibili.filter((i) => i.movement.kind === kindFiltro);
 
@@ -107,24 +104,17 @@ export default async function CassaPage({
   const filtroAttivo = kindFiltro ? tipo : "tutti";
 
   const haCoordinate = Boolean(
-    ctx.klass.payment_iban || ctx.klass.payment_paypal || ctx.klass.payment_satispay
+    ctx.klass.payment_iban || ctx.klass.payment_paypal || ctx.klass.payment_satispay,
   );
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 font-body">
-
-      <div aria-live="polite" className="space-y-3">
+      <div aria-live="polite" className="space-y-3 empty:hidden">
         {fatto === "1" && <Banner tone="success">{it.cassa.registrato}</Banner>}
         {modificata === "1" && <Banner tone="success">{it.cassa.spesaAggiornata}</Banner>}
-        {dichiarata === "1" && (
-          <Banner tone="success">{it.cassa.dichiarazioneInviata}</Banner>
-        )}
-        {confermata === "1" && (
-          <Banner tone="success">{it.cassa.dichiarazioneConfermata}</Banner>
-        )}
-        {rifiutata === "1" && (
-          <Banner tone="success">{it.cassa.dichiarazioneRifiutata}</Banner>
-        )}
+        {dichiarata === "1" && <Banner tone="success">{it.cassa.dichiarazioneInviata}</Banner>}
+        {confermata === "1" && <Banner tone="success">{it.cassa.dichiarazioneConfermata}</Banner>}
+        {rifiutata === "1" && <Banner tone="success">{it.cassa.dichiarazioneRifiutata}</Banner>}
       </div>
 
       {/* Pannello riepilogo (docs/DESIGN.md): titolo + saldo a segmenti */}
@@ -135,7 +125,7 @@ export default async function CassaPage({
             {ctx.isRepresentative ? it.cassa.spiegaRep : it.cassa.spiegaGenitore}
           </p>
         </div>
-        <div className="flex overflow-x-auto border-t border-hairline">
+        <div className="flex flex-wrap border-t border-hairline [&>div]:min-w-fit [&>div]:max-w-full">
           {ctx.isRepresentative ? (
             <>
               <div className="flex min-w-32 flex-1 flex-col gap-1 px-4 py-3.5 pl-0.5">
@@ -152,17 +142,11 @@ export default async function CassaPage({
               {debitori.length > 0 && (
                 <div className="flex min-w-32 flex-1 flex-col gap-1 border-l border-hairline px-4 py-3.5">
                   <span className="flex items-center gap-1.5">
-                    <span
-                      aria-hidden
-                      className="size-[7px] shrink-0 rounded-full bg-urgente"
-                    />
+                    <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-urgente" />
                     <span className="whitespace-nowrap text-[15px] text-ink-soft">
                       {debitori.length === 1
                         ? it.cassa.statDeveVersareUno
-                        : it.cassa.statDevonoVersare.replace(
-                            "{n}",
-                            String(debitori.length)
-                          )}
+                        : it.cassa.statDevonoVersare.replace("{n}", String(debitori.length))}
                     </span>
                   </span>
                   <span className="font-display text-[32px] font-bold leading-tight">
@@ -173,10 +157,7 @@ export default async function CassaPage({
               {daConfermare.length > 0 && (
                 <div className="flex min-w-24 flex-col gap-1 border-l border-hairline px-4 py-3.5">
                   <span className="flex items-center gap-1.5">
-                    <span
-                      aria-hidden
-                      className="size-[7px] shrink-0 rounded-full bg-avviso"
-                    />
+                    <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-avviso" />
                     <span className="whitespace-nowrap text-[15px] text-ink-soft">
                       {it.cassa.statDaConfermare}
                     </span>
@@ -193,7 +174,7 @@ export default async function CassaPage({
                     aria-hidden
                     className={cn(
                       "size-[7px] shrink-0 rounded-full",
-                      contestoSaldo.negativo ? "bg-danger" : "bg-success"
+                      contestoSaldo.negativo ? "bg-danger" : "bg-success",
                     )}
                   />
                   <span className="whitespace-nowrap text-[15px] text-ink-soft">
@@ -203,7 +184,7 @@ export default async function CassaPage({
                 <span
                   className={cn(
                     "font-display text-[24px] font-bold leading-tight",
-                    contestoSaldo.negativo && "text-danger"
+                    contestoSaldo.negativo && "text-danger",
                   )}
                 >
                   {formatEuroCents(miaQuota)}
@@ -214,14 +195,12 @@ export default async function CassaPage({
             <div className="flex flex-1 flex-col gap-1 px-4 py-3.5 pl-0.5">
               <span className="flex items-center gap-1.5">
                 <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-brand" />
-                <span className="whitespace-nowrap text-[15px] text-ink-soft">
-                  {it.cassa.quantoRestaTitolo}
-                </span>
+                <span className="whitespace-nowrap text-[15px] text-ink-soft">{stato.titolo}</span>
               </span>
               <span
                 className={cn(
                   "font-display text-[32px] font-bold leading-tight",
-                  contestoSaldo.negativo ? "text-danger" : "text-ink"
+                  contestoSaldo.negativo ? "text-danger" : "text-ink",
                 )}
               >
                 {formatEuroCents(Math.abs(miaQuota))}
@@ -229,10 +208,17 @@ export default async function CassaPage({
               <span
                 className={cn(
                   "text-[15px]",
-                  contestoSaldo.negativo ? "font-semibold text-danger" : "text-ink-soft"
+                  contestoSaldo.negativo ? "font-semibold text-danger" : "text-ink-soft",
                 )}
               >
-                {contestoSaldo.testo}
+                {attesa > 0
+                  ? formatEuroCents(attesa) +
+                    " in attesa di conferma. Il saldo si aggiornerà dopo la verifica."
+                  : miaQuota < 0
+                    ? "Il pagamento avviene fuori dall’app."
+                    : miaQuota === 0 && haQuote
+                      ? "Nessun importo dovuto."
+                      : contestoSaldo.testo}
               </span>
             </div>
           )}
@@ -249,32 +235,46 @@ export default async function CassaPage({
         />
       )}
 
-      {haCoordinate && !ctx.isRepresentative && <ComePagareBox klass={ctx.klass} />}
+      {!ctx.isRepresentative && !stato.coperto && (
+        <details className="rounded-2xl bg-white">
+          <summary className="flex min-h-14 items-center justify-center rounded-2xl bg-brand px-3 text-center font-semibold text-white">
+            Come pagare
+          </summary>
+          {haCoordinate ? (
+            <ComePagareBox klass={ctx.klass} />
+          ) : (
+            <p className="p-4">
+              Concorda il pagamento con il rappresentante. Dopo aver pagato, segnala il versamento
+              qui.
+            </p>
+          )}
+        </details>
+      )}
       {ctx.isRepresentative && !haCoordinate && (
         <Card className="space-y-3">
           <p className="text-[15px] text-ink-soft">{it.cassa.comePagareMancaRep}</p>
-          <Link
-            href={`/c/${classCode}/impostazioni`}
-            className={buttonClasses("secondary")}
-          >
+          <Link href={`/c/${classCode}/impostazioni`} className={buttonClasses("secondary")}>
             {it.cassa.comePagareImposta}
           </Link>
         </Card>
       )}
 
       {!ctx.isRepresentative && (
-        <Card>
-          <h2 className="text-[19px] font-bold">{it.cassa.dichiaraTitolo}</h2>
-          <p className="mb-4 mt-1 text-[15px] text-ink-soft">{it.cassa.dichiaraSpiega}</p>
-          <DichiaraVersamentoForm classCode={classCode} />
-        </Card>
+        <details
+          key={attesa}
+          className="rounded-2xl border border-hairline bg-white px-4 open:pb-5"
+        >
+          <summary className="py-4 font-semibold text-brand">
+            {stato.coperto ? "Segnala un altro versamento" : "Ho già pagato"}
+          </summary>
+          <p className="mb-4 text-base text-ink-soft">{it.cassa.dichiaraSpiega}</p>
+          <DichiaraVersamentoForm classCode={classCode} suggerito={stato.suggerito} />
+        </details>
       )}
 
       {mieDichiarazioni.length > 0 && (
         <section>
-          <h2 className="mb-3 font-display text-[22px] font-bold">
-            {it.cassa.tueDichiarazioni}
-          </h2>
+          <h2 className="mb-3 font-display text-[22px] font-bold">{it.cassa.tueDichiarazioni}</h2>
           <ul className="space-y-3">
             {mieDichiarazioni.map((d) => (
               <li key={d.id}>
@@ -293,12 +293,10 @@ export default async function CassaPage({
                       "rounded-full px-3 py-1 text-[15px] font-semibold",
                       d.status === "pending"
                         ? "bg-warning-light text-warning"
-                        : "bg-danger-light text-danger"
+                        : "bg-danger-light text-danger",
                     )}
                   >
-                    {d.status === "pending"
-                      ? it.cassa.statoInAttesa
-                      : it.cassa.statoRifiutata}
+                    {d.status === "pending" ? it.cassa.statoInAttesa : it.cassa.statoRifiutata}
                   </span>
                 </Card>
               </li>
@@ -329,13 +327,8 @@ export default async function CassaPage({
       {ctx.isRepresentative && (
         <section>
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="font-display text-[22px] font-bold">
-              {it.cassa.chiDeveVersareTitolo}
-            </h2>
-            <Link
-              href={`/c/${classCode}/cassa/promemoria`}
-              className={buttonClasses("secondary")}
-            >
+            <h2 className="font-display text-[22px] font-bold">{it.cassa.chiDeveVersareTitolo}</h2>
+            <Link href={`/c/${classCode}/cassa/promemoria`} className={buttonClasses("secondary")}>
               {it.cassa.ricordaATutti}
             </Link>
           </div>
@@ -351,10 +344,7 @@ export default async function CassaPage({
                     <div>
                       <p className="text-[18px] font-semibold">{d.name}</p>
                       <p className="text-[15px] font-semibold text-danger">
-                        {it.cassa.deveImporto.replace(
-                          "{importo}",
-                          formatEuroCents(-d.cents)
-                        )}
+                        {it.cassa.deveImporto.replace("{importo}", formatEuroCents(-d.cents))}
                       </p>
                     </div>
                     <Link
@@ -381,10 +371,7 @@ export default async function CassaPage({
           </summary>
           <ul className="mt-3 divide-y divide-hairline">
             {aPosto.map((m) => (
-              <li
-                key={m.userId}
-                className="flex items-center justify-between py-2 text-[17px]"
-              >
+              <li key={m.userId} className="flex items-center justify-between py-2 text-[17px]">
                 <span>{m.name}</span>
                 <span className="text-ink-soft">{formatEuroCents(m.cents)}</span>
               </li>
@@ -419,7 +406,7 @@ export default async function CassaPage({
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <Link
                   href={`/c/${classCode}/cassa/movimenti`}
                   className={buttonClasses("secondary")}
@@ -439,28 +426,10 @@ export default async function CassaPage({
         </section>
       )}
 
-      {/* Genitore: scarica i movimenti (CSV che Excel e Google Fogli aprono) */}
-      {!ctx.isRepresentative && items.length > 0 && (
-        <Card className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-xs text-[15px] text-ink-soft">
-            {it.cassa.esportaSpiegaGenitore}
-          </p>
-          <a
-            href={`/c/${classCode}/cassa/esporta${withFilters({})}`}
-            download
-            className={buttonClasses("secondary")}
-          >
-            <Download className="size-5" aria-hidden /> {it.cassa.esporta}
-          </a>
-        </Card>
-      )}
-
       {/* Genitore: i tuoi movimenti */}
       {!ctx.isRepresentative && (
         <section>
-          <h2 className="mb-3 font-display text-[22px] font-bold">
-            {it.cassa.movimentiCassa}
-          </h2>
+          <h2 className="mb-3 font-display text-[22px] font-bold">{it.cassa.movimentiCassa}</h2>
 
           {items.length > 0 && (
             <div className="mb-4 space-y-3">
@@ -475,7 +444,7 @@ export default async function CassaPage({
                       "min-h-12 rounded-full border px-4 py-2.5 text-[16px] font-semibold",
                       f.key === filtroAttivo
                         ? "border-brand bg-brand text-white"
-                        : "border-hairline bg-paper text-ink-soft hover:border-brand hover:text-ink"
+                        : "border-hairline bg-paper text-ink-soft hover:border-brand hover:text-ink",
                     )}
                   >
                     {f.label}
@@ -512,12 +481,23 @@ export default async function CassaPage({
         </section>
       )}
 
+      {/* Genitore: scarica i movimenti (CSV che Excel e Google Fogli aprono) */}
+      {!ctx.isRepresentative && items.length > 0 && (
+        <Card className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-xs text-[15px] text-ink-soft">{it.cassa.esportaSpiegaGenitore}</p>
+          <a
+            href={`/c/${classCode}/cassa/esporta${withFilters({})}`}
+            download
+            className={buttonClasses("secondary")}
+          >
+            <Download className="size-5" aria-hidden /> {it.cassa.esporta}
+          </a>
+        </Card>
+      )}
+
       {!ctx.isRepresentative && totaleClasseGenitore !== null && (
-        <p className="text-center text-[14px] text-ink-soft">
-          {it.cassa.totaleClasse.replace(
-            "{importo}",
-            formatEuroCents(totaleClasseGenitore)
-          )}
+        <p className="text-center text-[15px] text-ink-soft">
+          {it.cassa.totaleClasse.replace("{importo}", formatEuroCents(totaleClasseGenitore))}
         </p>
       )}
     </div>

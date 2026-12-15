@@ -7,7 +7,7 @@ import { supabaseBrowser } from "@/lib/db/supabase-browser";
 import { it } from "@/lib/i18n/it";
 
 /** Parte il giro OAuth: Google → Supabase → il nostro callback. */
-export function GoogleButton() {
+export function GoogleButton({ next }: { next: string }) {
   const [loading, setLoading] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
 
@@ -18,7 +18,7 @@ export function GoogleButton() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?intent=login`,
+        redirectTo: `${window.location.origin}/auth/callback?intent=login${next ? "&next=" + encodeURIComponent(next) : ""}`,
       },
     });
     if (error) {

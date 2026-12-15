@@ -5,7 +5,7 @@ import { PollResults } from "@/components/polls/PollResults";
 import { PollVoteForm } from "@/components/polls/PollVoteForm";
 import { Banner } from "@/components/shared/Banner";
 import { ConfirmSubmit } from "@/components/shared/ConfirmSubmit";
-import { CopyButton } from "@/components/shared/CopyButton";
+import { SharePost } from "@/components/shared/SharePost";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { requireActiveMembership } from "@/lib/auth/require-membership";
@@ -95,7 +95,7 @@ export default async function PostDetailPage({
           <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border border-line bg-paper p-4 text-[16px]">
             {whatsappText}
           </pre>
-          <CopyButton text={whatsappText} />
+          <SharePost text={whatsappText} />
         </Card>
       )}
 
@@ -118,8 +118,7 @@ export default async function PostDetailPage({
         <p className="mt-1 text-[15px] text-ink-soft">
           {it.dettaglio.pubblicatoDa} {author?.display_name ?? "—"} {it.dettaglio.il}{" "}
           {formatShortDateIt(post.created_at)}
-          {post.edited_at &&
-            ` · ${it.dettaglio.modificatoIl} ${formatShortDateIt(post.edited_at)}`}
+          {post.edited_at && ` · ${it.dettaglio.modificatoIl} ${formatShortDateIt(post.edited_at)}`}
         </p>
 
         {post.type === "deadline" && post.due_date && (
@@ -133,23 +132,26 @@ export default async function PostDetailPage({
         )}
 
         {post.body && (
-          <p className="mt-4 whitespace-pre-wrap text-[18px] leading-relaxed">
-            {post.body}
-          </p>
+          <p className="mt-4 whitespace-pre-wrap text-[18px] leading-relaxed">{post.body}</p>
         )}
 
         {post.photo_path?.endsWith(".pdf") ? (
-          <a className="mt-4 inline-block rounded-lg bg-brand px-5 py-3 text-white"
-            href={`/c/${classCode}/foto/${post.photo_path}`} download>
+          <a
+            className="mt-4 inline-block rounded-lg bg-brand px-5 py-3 text-white"
+            href={`/c/${classCode}/foto/${post.photo_path}`}
+            download
+          >
             Scarica il PDF
           </a>
-        ) : post.photo_path && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={`/c/${classCode}/foto/${post.photo_path}`}
-            alt={post.title}
-            className="mt-4 max-w-full rounded-2xl border border-line"
-          />
+        ) : (
+          post.photo_path && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`/c/${classCode}/foto/${post.photo_path}`}
+              alt={post.title}
+              className="mt-4 max-w-full rounded-2xl border border-line"
+            />
+          )
         )}
 
         {conVisto && !ctx.isRepresentative && (
@@ -167,9 +169,7 @@ export default async function PostDetailPage({
 
       {conVisto && ctx.isRepresentative && (
         <Card className="space-y-1">
-          <h2 className="font-display text-[20px] font-bold">
-            {it.dettaglio.vistiTitolo}
-          </h2>
+          <h2 className="font-display text-[20px] font-bold">{it.dettaglio.vistiTitolo}</h2>
           <p className="font-display text-[36px] font-bold leading-tight">
             {nVisto}
             <span className="text-[22px] font-semibold text-ink-soft">
@@ -183,11 +183,11 @@ export default async function PostDetailPage({
 
       {poll && (
         <Card className="space-y-4">
-          <div className="flex items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="text-[22px] font-bold">
-              {pollClosed ? it.sondaggio.risultati : it.postTypes.poll}
+              {pollClosed || userHasVoted ? it.sondaggio.risultati : "La tua scelta"}
             </h2>
-            <span className="shrink-0 text-[15px] text-ink-soft">
+            <span className="text-[15px] text-ink-soft">
               {pollClosed
                 ? it.bacheca.chiuso
                 : `${it.bacheca.chiudeIl} ${formatDateIt(poll.closes_at)}`}
@@ -198,6 +198,12 @@ export default async function PostDetailPage({
             <>
               <p className="text-[16px] text-ink-soft">{it.sondaggio.chiusoTesto}</p>
               <PollResults options={pollOptions} votes={pollVotes} />
+              <Link
+                className="inline-flex min-h-12 items-center font-semibold text-brand"
+                href={`/c/${classCode}`}
+              >
+                Torna alla bacheca
+              </Link>
             </>
           ) : userHasVoted ? (
             <>
@@ -205,6 +211,12 @@ export default async function PostDetailPage({
                 <Banner tone="success">{it.sondaggio.haiVotato}</Banner>
               </div>
               <PollResults options={pollOptions} votes={pollVotes} />
+              <Link
+                className="inline-flex min-h-12 items-center font-semibold text-brand"
+                href={`/c/${classCode}`}
+              >
+                Torna alla bacheca
+              </Link>
             </>
           ) : ctx.membership.muted ? (
             <Banner tone="warning">{it.errori.silenziato}</Banner>
@@ -240,7 +252,7 @@ export default async function PostDetailPage({
               <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border border-line bg-paper-soft p-4 text-[16px]">
                 {whatsappText}
               </pre>
-              <CopyButton text={whatsappText} />
+              <SharePost text={whatsappText} />
             </>
           )}
 

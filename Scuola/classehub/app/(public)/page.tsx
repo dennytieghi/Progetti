@@ -1,78 +1,59 @@
 import Link from "next/link";
-import { Megaphone, ShieldCheck, Users } from "lucide-react";
-import { buttonClasses } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { it } from "@/lib/i18n/it";
-
+import { ArrowRight, School, KeyRound } from "lucide-react";
 export default function LandingPage() {
-  const steps = [
-    { icon: Users, title: it.landing.passo1Titolo, text: it.landing.passo1Testo },
-    { icon: ShieldCheck, title: it.landing.passo2Titolo, text: it.landing.passo2Testo },
-    { icon: Megaphone, title: it.landing.passo3Titolo, text: it.landing.passo3Testo },
-  ];
-
   return (
-    <div className="space-y-10">
-      <section className="pt-6 text-center">
-        <h1 className="mx-auto max-w-xl text-[32px] font-bold leading-tight">
-          {it.landing.titolo}
+    <div className="mx-auto max-w-lg space-y-6 sm:pt-8">
+      <div>
+        <h1 className="text-[36px] font-bold leading-[1.08] tracking-tight sm:text-[44px]">
+          La tua classe,
+          <br />
+          <span className="text-brand">in un solo posto.</span>
         </h1>
-        <p className="mx-auto mt-3 max-w-xl text-[19px] text-ink-soft">
-          {it.landing.sottotitolo}
-        </p>
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-2">
-        <Card className="flex flex-col gap-3 text-center">
-          <p className="text-4xl" aria-hidden>
-            🏫
+        <p className="mt-4 text-ink-soft">Avvisi, scadenze e sondaggi sempre a portata di mano.</p>
+      </div>
+      <form
+        action="/entra"
+        method="get"
+        className="space-y-4 rounded-[22px] border border-hairline bg-white p-5 shadow-sm"
+      >
+        <div>
+          <label
+            className="flex items-center gap-2 font-display text-[22px] font-bold"
+            htmlFor="codice"
+          >
+            <KeyRound className="shrink-0 text-brand" />
+            Hai un codice classe?
+          </label>
+          <p id="aiuto" className="mt-1 text-base text-ink-soft">
+            Lo trovi nell’invito del rappresentante.
           </p>
-          <p className="text-ink-soft">{it.landing.creaClasseSpiega}</p>
-          <Link href="/crea-classe" className={buttonClasses("primary", "lg")}>
-            {it.landing.creaClasseCta}
-          </Link>
-        </Card>
-        <Card className="flex flex-col gap-3 text-center">
-          <p className="text-4xl" aria-hidden>
-            👋
-          </p>
-          <p className="text-ink-soft">{it.landing.entraSpiega}</p>
-          <Link href="/entra" className={buttonClasses("secondary", "lg")}>
-            {it.landing.entraCta}
-          </Link>
-        </Card>
-      </section>
-
-      <p className="text-center">
-        <Link
-          href="/accedi"
-          className="text-[16px] font-semibold text-brand underline underline-offset-4"
-        >
-          {it.landing.accediCta}
-        </Link>
-      </p>
-
-      <section>
-        <h2 className="mb-4 text-center text-[24px] font-bold">
-          {it.landing.comeFunzionaTitolo}
-        </h2>
-        <ol className="grid gap-4 sm:grid-cols-3">
-          {steps.map((step, i) => (
-            <li key={step.title}>
-              <Card className="h-full">
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-accent text-[16px] font-bold text-white">
-                    {i + 1}
-                  </span>
-                  <step.icon className="size-6 text-accent" aria-hidden />
-                </div>
-                <h3 className="font-semibold">{step.title}</h3>
-                <p className="mt-1 text-[16px] text-ink-soft">{step.text}</p>
-              </Card>
-            </li>
-          ))}
-        </ol>
-      </section>
+        </div>
+        <input
+          id="codice"
+          required
+          name="codice"
+          autoCapitalize="characters"
+          autoComplete="off"
+          maxLength={8}
+          placeholder="Es. A7K3M9"
+          aria-describedby="aiuto"
+          className="min-h-14 w-full rounded-xl border-2 border-line px-4 text-xl font-semibold uppercase tracking-widest placeholder:font-normal placeholder:normal-case placeholder:tracking-normal"
+        />
+        <button className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-brand font-semibold text-white hover:bg-accent-dark">
+          Entra nella classe <ArrowRight />
+        </button>
+      </form>
+      <Link
+        href="/crea-classe"
+        className="flex min-h-20 items-center gap-4 rounded-2xl px-2 hover:bg-brand-tint"
+      >
+        <School className="shrink-0 text-brand" />
+        <span className="flex-1">
+          <span className="block text-base text-ink-soft">Sei il rappresentante?</span>
+          <b className="text-brand">Crea una nuova classe</b>
+        </span>
+        <ArrowRight className="text-brand" />
+      </Link>
     </div>
   );
 }

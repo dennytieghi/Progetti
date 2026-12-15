@@ -1,3 +1,4 @@
+import { ritorno } from "@/lib/auth/ritorno";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Clock, RefreshCw } from "lucide-react";
@@ -17,7 +18,7 @@ export const metadata = { title: `${it.inAttesa.titolo} — ${it.app.name}` };
 export default async function InAttesaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ classe?: string }>;
+  searchParams: Promise<{ classe?: string; next?: string }>;
 }) {
   const { classe } = await searchParams;
   const ctx = await getCurrentUser();
@@ -26,9 +27,10 @@ export default async function InAttesaPage({
   const klass = classe ? await getClassByCode(classe) : null;
   if (!klass) redirect("/account");
 
+  const next = ritorno((await searchParams).next, klass.class_code);
   const membership = await getMembership(ctx.user.id, klass.id);
   if (!membership) redirect(`/entra?codice=${klass.class_code}`);
-  if (membership.status === "active") redirect(`/c/${klass.class_code}`);
+  if (membership.status === "active") redirect(next || `/c/${klass.class_code}`);
 
   if (membership.status === "rejected" || membership.status === "removed") {
     return (
@@ -44,10 +46,7 @@ export default async function InAttesaPage({
             {membership.rejection_reason}
           </Banner>
         )}
-        <Link
-          href={`/entra?codice=${klass.class_code}`}
-          className={buttonClasses("primary", "lg")}
-        >
+        <Link href={`/entra?codice=${klass.class_code}`} className={buttonClasses("primary", "lg")}>
           {it.inAttesa.riprova}
         </Link>
       </div>
@@ -62,7 +61,7 @@ export default async function InAttesaPage({
       <p className="text-[16px] text-ink-soft">{it.inAttesa.tempi}</p>
       <p className="text-[16px] text-ink-soft">{it.inAttesa.spam}</p>
       <Link
-        href={`/in-attesa?classe=${klass.class_code}`}
+        href={`/in-attesa?classe=${klass.class_code}&next=${encodeURIComponent(next)}`}
         className={buttonClasses("secondary", "lg")}
       >
         <RefreshCw className="size-5" aria-hidden /> {it.inAttesa.ricontrolla}

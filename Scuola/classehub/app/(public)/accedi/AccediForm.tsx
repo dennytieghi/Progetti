@@ -9,11 +9,12 @@ import { initialFormState } from "@/lib/form-state";
 import { it } from "@/lib/i18n/it";
 import { accediAction } from "./actions";
 
-export function AccediForm() {
+export function AccediForm({ next }: { next: string }) {
   const [state, formAction] = useActionState(accediAction, initialFormState);
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
+      <input type="hidden" name="next" value={next} />
       {state.error && (
         <div aria-live="assertive">
           <Banner tone="danger">{state.error}</Banner>

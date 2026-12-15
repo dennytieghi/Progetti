@@ -1,4 +1,5 @@
 "use server";
+import { fineGiornoRoma } from "@/lib/agenda";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -143,7 +144,7 @@ export async function creaSondaggioAction(
   }
 
   // Si vota fino alla fine del giorno scelto (23:59 locali).
-  const closesAt = new Date(`${parsed.data.closesAt}T23:59:59`).toISOString();
+  const closesAt = fineGiornoRoma(parsed.data.closesAt);
 
   const post = await createPost({
     classId: ctx.klass.id,

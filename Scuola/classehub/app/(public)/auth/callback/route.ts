@@ -1,3 +1,4 @@
+import { ritorno } from "@/lib/auth/ritorno";
 import { NextRequest, NextResponse } from "next/server";
 import { getClassById, getMembership, listMyMemberships } from "@/lib/db/queries";
 import {
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
     await upsertProfile(user.id, displayName);
   }
 
+  const next = ritorno(params.get("next"));
   const intent = params.get("intent");
 
   if (intent === "create_class") {
@@ -57,7 +59,7 @@ export async function GET(request: NextRequest) {
     });
     const secretId = await createOneTimeSecret(klass.id, emergencyCode);
     return NextResponse.redirect(
-      new URL(`/c/${klass.class_code}/stampa?segreto=${secretId}`, request.url)
+      new URL(`/c/${klass.class_code}/stampa?segreto=${secretId}`, request.url),
     );
   }
 
@@ -70,7 +72,9 @@ export async function GET(request: NextRequest) {
     // Se era già attivo (link vecchio ricliccato), va dritto in bacheca.
     const existing = await getMembership(user.id, klass.id);
     if (existing?.status === "active") {
-      return NextResponse.redirect(new URL(`/c/${klass.class_code}`, request.url));
+      return NextResponse.redirect(
+        new URL(ritorno(next, klass.class_code) || `/c/${klass.class_code}`, request.url),
+      );
     }
     await createPendingMembership({
       userId: user.id,
@@ -78,7 +82,10 @@ export async function GET(request: NextRequest) {
       noteForRep: params.get("nota") || null,
     });
     return NextResponse.redirect(
-      new URL(`/in-attesa?classe=${klass.class_code}`, request.url)
+      new URL(
+        `/in-attesa?classe=${klass.class_code}&next=${encodeURIComponent(ritorno(next, klass.class_code))}`,
+        request.url,
+      ),
     );
   }
 
@@ -89,8 +96,18 @@ export async function GET(request: NextRequest) {
     memberships.map(async (m) => ({
       status: m.status,
       classCode: (await getClassById(m.class_id))?.class_code ?? "",
-    }))
+    })),
   );
+  const target = next && conCodice.find((m) => m.classCode && ritorno(next, m.classCode));
+  if (target && target.status === "active")
+    return NextResponse.redirect(new URL(next, request.url));
+  if (target && target.status === "pending")
+    return NextResponse.redirect(
+      new URL(
+        `/in-attesa?classe=${target.classCode}&next=${encodeURIComponent(next)}`,
+        request.url,
+      ),
+    );
   const dest = destinazionePostLogin(conCodice.filter((m) => m.classCode !== ""));
   return NextResponse.redirect(new URL(dest, request.url));
 }

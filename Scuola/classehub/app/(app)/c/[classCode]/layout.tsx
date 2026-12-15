@@ -36,7 +36,9 @@ export default async function ClassLayout({
         pendingDeclarationsCount={pendingDeclarationsCount}
       />
       <div className="min-w-0 flex-1">
-        <main className="mx-auto w-full max-w-3xl px-4 py-6">{children}</main>
+        <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:py-6">
+          {children}
+        </main>
       </div>
     </div>
   );

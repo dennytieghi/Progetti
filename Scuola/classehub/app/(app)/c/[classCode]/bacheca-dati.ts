@@ -1,53 +1,42 @@
-// app/(app)/c/[classCode]/bacheca-dati.ts
 import "server-only";
 import {
   openUnvotedPolls,
   listMyReadPostIds,
   listPosts,
-  listUpcomingDeadlines,
+  scadenzeSondaggi,
+  isPollClosed,
 } from "@/lib/db/queries";
 import type { ClassContext } from "@/lib/auth/require-membership";
-import type { PostRow } from "@/lib/db/types";
+import type { Stato } from "@/lib/agenda";
+import { giornoItaliano } from "@/lib/calendario/calendario";
 
-const SETTE_GIORNI_MS = 7 * 24 * 60 * 60 * 1000;
-
-export interface DatiBacheca {
-  allPosts: PostRow[];
-  attivi: PostRow[];
-  evidenzaPosts: PostRow[];
-  nuoviPosts: PostRow[];
-  deadlines: PostRow[];
-  sondaggiAperti: PostRow[];
-}
-
-/**
- * Dati e statistiche condivisi tra bacheca e calendario. Statistiche
- * PERSONALI: "nuovo" = ultimi 7 giorni non visti da me; "sondaggi
- * aperti" = dove non ho ancora votato (il voto vale come visto e
- * resta anonimo — ADR-003).
- */
-export async function caricaDatiBacheca(
-  ctx: ClassContext,
-  opts: { includeArchived: boolean }
-): Promise<DatiBacheca> {
-  const deadlines = await listUpcomingDeadlines(ctx.klass.id);
-  const allPosts = await listPosts(ctx.klass.id, {
-    includeArchived: opts.includeArchived,
-  });
+export async function caricaDatiBacheca(ctx: ClassContext, opts: { includeArchived: boolean }) {
+  const allPosts = await listPosts(ctx.klass.id, opts);
   const attivi = allPosts.filter((p) => !p.archived);
-  const evidenzaPosts = attivi.filter((p) => p.pinned);
-  const sogliaNuovi = Date.now() - SETTE_GIORNI_MS;
-  const nuoviCandidati = attivi.filter(
-    (p) => p.type === "notice" && new Date(p.created_at).getTime() >= sogliaNuovi
+  const ids = attivi.filter((p) => p.type === "poll").map((p) => p.id);
+  const candidati = attivi.filter(
+    (p) => p.type === "notice" && Date.parse(p.created_at) >= Date.now() - 7 * 86400000,
   );
-  const vistiMiei = await listMyReadPostIds(
-    ctx.user.id,
-    nuoviCandidati.map((p) => p.id)
-  );
-  const nuoviPosts = nuoviCandidati.filter((p) => !vistiMiei.has(p.id));
-  const pollPosts = attivi.filter((p) => p.type === "poll");
-  const aperti = await openUnvotedPolls(pollPosts.map((p) => p.id));
-  const sondaggiAperti = pollPosts.filter((p) => aperti.has(p.id));
-
-  return { allPosts, attivi, evidenzaPosts, nuoviPosts, deadlines, sondaggiAperti };
+  const [visti, aperti, info] = await Promise.all([
+    listMyReadPostIds(
+      ctx.user.id,
+      candidati.map((p) => p.id),
+    ),
+    openUnvotedPolls(ids),
+    scadenzeSondaggi(ids),
+  ]);
+  const polls: Record<string, Stato> = {};
+  for (const p of info)
+    polls[p.post_id] = {
+      fine: p.closes_at,
+      stato: isPollClosed(p)
+        ? "Chiuso"
+        : !aperti.has(p.post_id)
+          ? "Hai votato"
+          : ctx.membership.muted
+            ? "Aperto"
+            : "Vota",
+    };
+  const oggi = giornoItaliano(new Date().toISOString());
+  return { allPosts, attivi, polls, oggi, nuoviPosts: candidati.filter((p) => !visti.has(p.id)) };
 }

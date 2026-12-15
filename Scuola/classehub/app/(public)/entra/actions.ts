@@ -1,4 +1,5 @@
 "use server";
+import { ritorno } from "@/lib/auth/ritorno";
 
 import { redirect } from "next/navigation";
 import { getClassByCode } from "@/lib/db/queries";
@@ -18,10 +19,7 @@ import type { FormState } from "@/lib/form-state";
  * sono consultabili prima del login, quindi il controllo anticipato
  * del PoC non è più possibile.
  */
-export async function entraAction(
-  _prev: FormState,
-  formData: FormData
-): Promise<FormState> {
+export async function entraAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = joinClassSchema.safeParse({
     classCode: formData.get("classCode"),
     displayName: formData.get("displayName"),
@@ -38,6 +36,7 @@ export async function entraAction(
   }
 
   const { demoPath } = await sendLoginLink({
+    next: ritorno(formData.get("next")),
     email: parsed.data.email,
     displayName: parsed.data.displayName,
     intent: {
@@ -47,7 +46,5 @@ export async function entraAction(
     },
   });
 
-  redirect(
-    demoPath ? `/controlla-email?demo=${encodeURIComponent(demoPath)}` : "/controlla-email"
-  );
+  redirect(demoPath ? `/controlla-email?demo=${encodeURIComponent(demoPath)}` : "/controlla-email");
 }

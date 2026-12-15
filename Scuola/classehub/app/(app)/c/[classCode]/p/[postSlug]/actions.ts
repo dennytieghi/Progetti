@@ -71,6 +71,8 @@ export async function votaAction(
   if (!ok) return { error: it.common.erroreGenerico };
 
   revalidatePath(`/c/${classCode}/p/${slug}`);
+  revalidatePath(`/c/${classCode}`);
+  revalidatePath(`/c/${classCode}/calendario`);
   return { error: null };
 }
 

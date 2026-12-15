@@ -1,227 +1,169 @@
 import Link from "next/link";
-import { ArrowRight, Pin, Plus } from "lucide-react";
+import { ListFilter, Plus } from "lucide-react";
 import { PostCard } from "@/components/posts/PostCard";
-import { POST_TYPE_STYLE } from "@/components/posts/type-style";
 import { Banner } from "@/components/shared/Banner";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { buttonClasses } from "@/components/ui/Button";
 import { requireActiveMembership } from "@/lib/auth/require-membership";
-import { formatDateIt, formatShortDateIt } from "@/lib/format-date";
 import { it } from "@/lib/i18n/it";
-import { cn } from "@/lib/cn";
-import type { PostType } from "@/lib/db/types";
+import { sezioni } from "@/lib/agenda";
 import { caricaDatiBacheca } from "./bacheca-dati";
 import { PannelloBacheca } from "./PannelloBacheca";
-
-export const metadata = { title: `${it.bacheca.titolo} — ${it.app.name}` };
-
-const FILTERS: Array<{ key: string; label: string; type: PostType | null }> = [
-  { key: "tutti", label: it.bacheca.filtroTutti, type: null },
-  { key: "notice", label: it.postTypes.notice, type: "notice" },
-  { key: "deadline", label: it.postTypes.deadline, type: "deadline" },
-  { key: "poll", label: it.postTypes.poll, type: "poll" },
-  { key: "material", label: it.postTypes.material, type: "material" },
+export const metadata = { title: "Bacheca · ClasseHub" };
+const filtri = [
+  ["notice", "Avvisi"],
+  ["deadline", "Scadenze"],
+  ["poll", "Sondaggi"],
+  ["material", "Materiali"],
+  ["nuovi", "Avvisi nuovi"],
+  ["sondaggi", "Da votare"],
+  ["scadenze", "Scadenze aperte"],
+  ["completati", "Sondaggi conclusi o votati"],
 ];
-
-/** Home bacheca (docs/DESIGN.md): pannello riepilogo, poi il feed. */
 export default async function BachecaPage({
   params,
   searchParams,
 }: {
   params: Promise<{ classCode: string }>;
   searchParams: Promise<{
-    limite?: string;
     tipo?: string;
     vista?: string;
+    limite?: string;
     archiviati?: string;
     eliminato?: string;
   }>;
 }) {
-  const { classCode } = await params;
-  const { tipo, vista, archiviati, eliminato, limite } = await searchParams;
-  const count = Number(limite);
-  const max = Number.isSafeInteger(count) && count >= 20 ? count : 20;
-  const more = new URLSearchParams({ limite: String(max + 20) });
-  if (tipo) more.set("tipo", tipo);
-  if (vista) more.set("vista", vista);
-  if (archiviati === "1") more.set("archiviati", "1");
-  const ctx = await requireActiveMembership(classCode);
-
-  const showArchived = ctx.isRepresentative && archiviati === "1";
-  const activeFilter = FILTERS.find((f) => f.key === tipo) ?? FILTERS[0]!;
-
-  const dati = await caricaDatiBacheca(ctx, { includeArchived: showArchived });
-  const { allPosts, evidenzaPosts, nuoviPosts, deadlines, sondaggiAperti } = dati;
-
-  // La vista (dal click su un segmento) vince sul filtro per tipo.
-  const VISTE: Record<string, { label: string; posts: typeof allPosts }> = {
-    nuovi: { label: it.bacheca.statAvvisiNuovi, posts: nuoviPosts },
-    scadenze: { label: it.bacheca.statScadenzeAperte, posts: deadlines },
-    sondaggi: { label: it.bacheca.statSondaggiAperti, posts: sondaggiAperti },
+  const { classCode } = await params,
+    sp = await searchParams,
+    base = "/c/" + classCode;
+  const ctx = await requireActiveMembership(classCode),
+    rep = ctx.isRepresentative;
+  const archivio = rep && sp.archiviati === "1";
+  const { allPosts, polls, oggi, nuoviPosts } = await caricaDatiBacheca(ctx, {
+    includeArchived: archivio,
+  });
+  const nuovi = new Set(nuoviPosts.map((p) => p.id));
+  const { azioni, fissati, novita, completati } = sezioni(allPosts, polls, oggi);
+  const filtro = filtri.find(([k]) => k === (sp.vista || sp.tipo));
+  const key = filtro?.[0];
+  const lista =
+    key === "nuovi"
+      ? nuoviPosts
+      : key === "sondaggi"
+        ? azioni.filter((p) => p.type === "poll")
+        : key === "scadenze"
+          ? azioni.filter((p) => p.type === "deadline")
+          : key === "completati"
+            ? allPosts.filter((p) => ["Chiuso", "Hai votato"].includes(polls[p.id]?.stato ?? ""))
+            : key
+              ? allPosts.filter((p) => p.type === key)
+              : allPosts;
+  const max = Number.isSafeInteger(Number(sp.limite)) ? Math.max(20, Number(sp.limite)) : 20;
+  const groups: [string, typeof allPosts][] =
+    filtro || archivio
+      ? [[filtro?.[1] ?? "Tutti i contenuti", lista]]
+      : [
+          ["Da fare", azioni],
+          ["In evidenza", fissati],
+          ["Novità", novita],
+          ["Altri sondaggi", completati],
+        ];
+  const url = (tipo?: string, arch = archivio, limite?: number) => {
+    const q = new URLSearchParams();
+    if (tipo) q.set("tipo", tipo);
+    if (arch) q.set("archiviati", "1");
+    if (limite) q.set("limite", String(limite));
+    return base + "?" + q;
   };
-  const vistaAttiva = vista ? (VISTE[vista] ?? null) : null;
-  const posts = vistaAttiva
-    ? vistaAttiva.posts
-    : allPosts.filter((p) => (activeFilter.type ? p.type === activeFilter.type : true));
-  const chipAttivo = vistaAttiva ? null : activeFilter.key;
-
-  const nome = (ctx.profile?.display_name ?? "").trim().split(/\s+/)[0] ?? "";
-
+  let remaining = max;
   return (
-    <div className="font-body">
-      {eliminato === "1" && ctx.isRepresentative && (
-        <div aria-live="polite" className="mb-4">
-          <Banner tone="success">{it.bacheca.eliminato}</Banner>
-        </div>
-      )}
-
-      {/* Pannello riepilogo: delimitato, non si confonde col feed */}
-      <PannelloBacheca
-        classCode={classCode}
-        nome={nome}
-        isRepresentative={ctx.isRepresentative}
-        dati={dati}
-        attiva="annunci"
-      />
-
-      {/* Separatore: qui iniziano i contenuti */}
-      <div className="mb-4 mt-[26px] flex items-center gap-2.5">
-        <span className="whitespace-nowrap text-[15px] font-bold uppercase tracking-[0.07em] text-ink-faint">
-          {it.bacheca.titolo}
-        </span>
-        <span aria-hidden className="h-px flex-1 bg-hairline" />
+    <div className="space-y-5">
+      {rep && sp.eliminato === "1" && <Banner tone="success">{it.bacheca.eliminato}</Banner>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[30px] font-bold">Bacheca</h1>
+        {rep && (
+          <Link
+            href={base + "/nuovo"}
+            className="inline-flex min-h-12 items-center gap-1 rounded-2xl bg-brand px-4 font-semibold text-white"
+          >
+            <Plus size={20} /> Pubblica
+          </Link>
+        )}
       </div>
-
-      {/* Messaggi in evidenza: box colorati sopra i filtri */}
-      {evidenzaPosts.length > 0 && (
-        <ul className="mb-4 space-y-2.5">
-          {evidenzaPosts.map((post) => {
-            const stile = POST_TYPE_STYLE[post.type];
-            return (
-              <li key={post.id}>
-                <Link
-                  href={`/c/${classCode}/p/${post.slug}`}
-                  className={cn(
-                    "group flex items-center gap-3 rounded-2xl border border-transparent px-4 py-3",
-                    "transition hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(20,20,30,0.08)]",
-                    stile.pinBox,
-                    stile.hover
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "flex size-[34px] shrink-0 items-center justify-center rounded-full",
-                      stile.pinBadge
-                    )}
-                  >
-                    <Pin className="size-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <b
-                      className={cn(
-                        "block text-[18px] leading-snug",
-                        stile.pinText
-                      )}
-                    >
-                      {post.title}
-                    </b>
-                    <span className={cn("text-[15px] opacity-85", stile.pinText)}>
-                      {post.type === "deadline" && post.due_date
-                        ? `${it.bacheca.entroIl} ${formatDateIt(post.due_date)}`
-                        : formatShortDateIt(post.created_at)}
-                    </span>
-                  </span>
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "flex shrink-0 items-center gap-1 self-center text-[16px] font-bold",
-                      "-translate-x-1 opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100",
-                      stile.pinText
-                    )}
-                  >
-                    {post.type === "poll" ? it.bacheca.vota : it.bacheca.apri}
-                    <ArrowRight className="size-4" />
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {vistaAttiva && (
-        <p className="mb-4 flex flex-wrap items-center gap-2 text-[16px] text-ink-soft">
-          {it.bacheca.vistaAttiva.replace("{label}", vistaAttiva.label)}{" "}
-          <Link
-            href={`/c/${classCode}`}
-            className="font-semibold text-brand underline underline-offset-4"
-          >
-            {it.bacheca.vistaMostraTutto}
-          </Link>
-        </p>
-      )}
-
-      <div className="mb-4 flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <Link
-            key={f.key}
-            href={
-              f.key === "tutti"
-                ? `/c/${classCode}`
-                : `/c/${classCode}?tipo=${f.key}${showArchived ? "&archiviati=1" : ""}`
-            }
-            className={cn(
-              "min-h-12 rounded-full border px-4 py-2.5 text-[16px] font-semibold",
-              f.key === chipAttivo
-                ? "border-brand bg-brand text-white"
-                : "border-hairline bg-paper text-ink-soft hover:border-brand hover:text-ink"
-            )}
-          >
-            {f.label}
-          </Link>
-        ))}
-      </div>
-
-      {ctx.isRepresentative && (
-        <p className="mb-4">
-          <Link
-            href={
-              showArchived
-                ? `/c/${classCode}${tipo && tipo !== "tutti" ? `?tipo=${tipo}` : ""}`
-                : `/c/${classCode}?${tipo && tipo !== "tutti" ? `tipo=${tipo}&` : ""}archiviati=1`
-            }
-            className="text-[16px] font-semibold text-brand underline underline-offset-4"
-          >
-            {showArchived ? it.bacheca.soloAttivi : it.bacheca.archiviati}
-          </Link>
-        </p>
-      )}
-
-      {posts.length === 0 ? (
-        <EmptyState
-          emoji="📭"
-          title={it.bacheca.vuotaTitolo}
-          text={ctx.isRepresentative ? it.bacheca.vuotaTestoRep : it.bacheca.vuotaTesto}
-        >
-          {ctx.isRepresentative && (
-            <Link href={`/c/${classCode}/nuovo`} className={buttonClasses("primary", "md")}>
-              <Plus className="size-5" aria-hidden /> {it.bacheca.nuovoPost}
+      {rep && <PannelloBacheca id={ctx.klass.id} base={base} />}
+      <details key={url(key)} className="group rounded-xl open:bg-white open:p-3">
+        <summary className="flex min-h-12 list-none items-center gap-2 font-semibold text-brand">
+          <ListFilter size={20} />
+          {filtro?.[1] ?? "Filtra"}
+          {archivio && " · Archivio incluso"}
+          <span className="ml-auto text-[15px] font-medium text-ink-soft">
+            {lista.length} {lista.length === 1 ? "contenuto" : "contenuti"}
+          </span>
+        </summary>
+        <div className="flex flex-wrap gap-2">
+          {filtri.map(([k, label]) => (
+            <Link
+              key={k}
+              href={url(k)}
+              className="inline-flex min-h-12 items-center rounded-xl bg-brand-tint px-3 text-base font-semibold text-brand"
+            >
+              {label}
+            </Link>
+          ))}
+          {rep && (
+            <Link
+              className="inline-flex min-h-12 items-center px-2 text-brand"
+              href={url(key, !archivio)}
+            >
+              {archivio ? it.bacheca.soloAttivi : it.bacheca.archiviati}
             </Link>
           )}
-        </EmptyState>
-      ) : (
-        <ul className="space-y-2.5">
-          {posts.slice(0, max).map((post) => (
-            <li key={post.id}>
-              <PostCard post={post} classCode={classCode} />
-            </li>
-          ))}
-        </ul>
+        </div>
+      </details>
+      {(filtro || archivio) && (
+        <Link className="inline-flex min-h-12 items-center text-brand underline" href={base}>
+          Mostra tutto
+        </Link>
       )}
-      {posts.length > max && (
-        <Link href={`/c/${classCode}?${more}`} scroll={false} prefetch={false}
-          className={buttonClasses("primary", "md")}>Mostra altri</Link>
+      {groups.map(([label, rows]) => {
+        const visible = rows.slice(0, remaining);
+        remaining -= visible.length;
+        if (!visible.length) return null;
+        return (
+          <section key={label}>
+            <h2 className="mb-3 text-[22px] font-bold">{label}</h2>
+            <ul className="space-y-3">
+              {visible.map((post, i) => (
+                <li key={post.id}>
+                  <PostCard
+                    post={post}
+                    classCode={classCode}
+                    poll={polls[post.id]}
+                    nuovo={nuovi.has(post.id)}
+                    primary={!rep && i === 0}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+      {!lista.length && (
+        <p className="rounded-2xl bg-white p-5">
+          {filtro
+            ? "Nessun contenuto per questo filtro."
+            : rep
+              ? it.bacheca.vuotaTestoRep
+              : it.bacheca.vuotaTesto}
+        </p>
+      )}
+      {lista.length > max && (
+        <Link
+          className="inline-flex min-h-12 items-center text-brand"
+          prefetch={false}
+          scroll={false}
+          href={url(key, archivio, max + 20)}
+        >
+          Mostra altri
+        </Link>
       )}
     </div>
   );

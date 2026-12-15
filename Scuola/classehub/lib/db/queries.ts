@@ -475,13 +475,14 @@ export async function listMyDeclarations(
 ): Promise<CashDeclarationRow[]> {
   const supabase = await supabaseServer();
   const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("cash_declarations")
     .select("*")
     .eq("class_id", classId)
     .eq("user_id", userId)
     .or(`status.eq.pending,and(status.eq.rejected,created_at.gte.${monthAgo})`)
     .order("created_at", { ascending: false });
+  if (error) throw new Error("Segnalazioni non disponibili");
   return (data as CashDeclarationRow[] | null) ?? [];
 }
 
@@ -562,4 +563,20 @@ export async function openUnvotedPolls(ids: string[]): Promise<Set<string>> {
     for (const id of data) result.add(id);
   }
   return result;
+}
+
+/** Insieme delle sole date pubbliche e chiusure, anche per chi ha già votato. */
+export async function scadenzeSondaggi(ids: string[]) {
+  const rows: PollPublic[] = [];
+  if (!ids.length) return rows;
+  const db = await supabaseServer();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await db
+      .from("polls")
+      .select("post_id, closes_at, closed_manually")
+      .in("post_id", ids.slice(i, i + 100));
+    if (error || !data) throw new Error("Date sondaggi non disponibili");
+    rows.push(...(data as PollPublic[]));
+  }
+  return rows;
 }

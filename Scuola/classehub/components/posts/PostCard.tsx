@@ -1,91 +1,94 @@
 import Link from "next/link";
 import { ArrowRight, Pin } from "lucide-react";
-import { POST_TYPE_STYLE } from "@/components/posts/type-style";
+import { POST_TYPE_STYLE } from "./type-style";
 import { it } from "@/lib/i18n/it";
-import { formatDateIt, formatShortDateIt } from "@/lib/format-date";
-import { cn } from "@/lib/cn";
+import { formatShortDateIt } from "@/lib/format-date";
 import type { PostRow } from "@/lib/db/types";
-
-/**
- * Card di un post nel feed (docs/DESIGN.md §Card post): icona in chip
- * colorato per tipo, badge a pillola, al hover il bordo prende il
- * colore di categoria e compare l'azione "Apri"/"Vota". L'urgenza
- * (in evidenza) è SOLO un'etichetta rossa piccola, mai un secondo
- * blocco di colore sulla card.
- */
+import type { Stato } from "@/lib/agenda";
+import { giornoItaliano, aggiungiGiorni } from "@/lib/calendario/calendario";
 
 export function PostCard({
   post,
   classCode,
+  poll,
+  nuovo,
+  primary,
 }: {
   post: PostRow;
   classCode: string;
+  poll?: Stato;
+  nuovo?: boolean;
+  primary?: boolean;
 }) {
-  const stile = POST_TYPE_STYLE[post.type];
-  const Icona = stile.icon;
-
+  const style = POST_TYPE_STYLE[post.type],
+    Icon = style.icon;
+  const oggi = giornoItaliano(new Date().toISOString());
+  const fine = poll ? giornoItaliano(poll.fine) : post.due_date?.slice(0, 10);
+  const data =
+    fine === oggi
+      ? "oggi"
+      : fine === aggiungiGiorni(oggi, 1)
+        ? "domani"
+        : fine
+          ? formatShortDateIt(fine)
+          : "";
+  const vota = poll?.stato === "Vota";
   return (
     <Link
       href={`/c/${classCode}/p/${post.slug}`}
-      className={cn(
-        "group flex items-start gap-3 rounded-2xl border border-hairline bg-paper p-4",
-        "transition hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(20,20,30,0.08)]",
-        stile.hover
-      )}
+      className={
+        "block rounded-[19px] border border-hairline bg-white p-4 transition-colors " + style.hover
+      }
     >
-      <span
-        aria-hidden
-        className={cn(
-          "flex size-[34px] shrink-0 items-center justify-center rounded-[10px]",
-          stile.chip
-        )}
-      >
-        <Icona className="size-4" />
-      </span>
-
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span
-            className={cn(
-              "rounded-full px-2.5 py-0.5 text-[15px] font-bold uppercase tracking-[0.03em]",
-              stile.badge
-            )}
-          >
-            {it.postTypes[post.type]}
-          </span>
-          {post.pinned && (
-            <span className="ml-auto flex items-center gap-1 text-[15px] font-bold text-urgente">
-              <Pin className="size-4" aria-hidden /> {it.bacheca.fissato}
-            </span>
-          )}
+      <span className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
+        <span
+          className={
+            "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 " +
+            style.pinBox +
+            " " +
+            style.pinText
+          }
+        >
+          <Icon size={17} aria-hidden />
+          {it.postTypes[post.type]}
         </span>
-        <span className="mt-1.5 block font-display text-[22px] font-semibold leading-snug">
-          {post.title}
-        </span>
-        {post.body && (
-          <span className="mt-0.5 line-clamp-2 block leading-relaxed text-ink-soft">
-            {post.body}
+        {post.pinned && (
+          <span className="inline-flex items-center gap-1 text-warning">
+            <Pin size={16} />
+            In evidenza
           </span>
         )}
-        <span className="mt-1.5 block text-[15px] text-ink-faint">
-          {post.type === "deadline" && post.due_date
-            ? `${it.bacheca.entroIl} ${formatDateIt(post.due_date)}`
-            : formatShortDateIt(post.created_at)}
-          {post.archived && ` · ${it.bacheca.archiviato}`}
+        {nuovo && <span className="text-brand">Nuovo</span>}
+        <span className="ml-auto font-medium text-ink-soft">
+          {post.archived
+            ? "Archiviato"
+            : fine && fine >= oggi && poll?.stato !== "Chiuso"
+              ? "Entro " + data
+              : fine
+                ? data
+                : formatShortDateIt(post.created_at)}
         </span>
       </span>
-
-      <span
-        aria-hidden
-        className={cn(
-          "flex shrink-0 items-center gap-1 self-center text-[16px] font-bold",
-          "opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 -translate-x-1",
-          stile.action
-        )}
-      >
-        {post.type === "poll" ? it.bacheca.vota : it.bacheca.apri}
-        <ArrowRight className="size-4" />
+      <span className="mt-2 block font-display text-[22px] font-bold leading-tight tracking-tight [overflow-wrap:anywhere]">
+        {post.title}
       </span>
+      {post.body && (
+        <span className="mt-1 line-clamp-2 text-ink-soft [overflow-wrap:anywhere]">
+          {post.body}
+        </span>
+      )}
+      {poll && (
+        <span
+          className={
+            vota && primary
+              ? "mt-4 flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-brand font-semibold text-white"
+              : "mt-2 flex items-center gap-2 text-base font-semibold text-brand"
+          }
+        >
+          {vota ? "Vota ora" : poll.stato}
+          <ArrowRight size={19} aria-hidden />
+        </span>
+      )}
     </Link>
   );
 }

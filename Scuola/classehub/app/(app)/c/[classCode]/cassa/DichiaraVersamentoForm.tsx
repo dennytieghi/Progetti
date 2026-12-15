@@ -17,7 +17,13 @@ export const METODI = [
   { value: "altro", label: it.cassa.metodoAltro },
 ] as const;
 
-export function DichiaraVersamentoForm({ classCode }: { classCode: string }) {
+export function DichiaraVersamentoForm({
+  classCode,
+  suggerito,
+}: {
+  classCode: string;
+  suggerito: number;
+}) {
   const [state, formAction] = useActionState(dichiaraVersamentoAction, initialFormState);
 
   return (
@@ -33,6 +39,7 @@ export function DichiaraVersamentoForm({ classCode }: { classCode: string }) {
         <Input
           id="dichiara-amount"
           name="amount"
+          defaultValue={suggerito ? (suggerito / 100).toFixed(2).replace(".", ",") : ""}
           inputMode="decimal"
           placeholder={it.cassa.importoEsempio}
           required

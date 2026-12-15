@@ -44,6 +44,7 @@ export async function sendLoginLink(input: {
   email: string;
   displayName: string;
   intent: LoginIntent;
+  next?: string;
   /** false = porta di rientro: MAI creare account nuovi (spec V1.5). */
   createUser?: boolean;
 }): Promise<{ demoPath: string | null }> {
@@ -51,6 +52,7 @@ export async function sendLoginLink(input: {
   const createUser = input.createUser ?? true;
   const params = intentToParams(input.intent, input.displayName);
 
+  if (input.next) params.set("next", input.next);
   if (DEMO_MODE) {
     const admin = supabaseAdmin();
 

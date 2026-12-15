@@ -1,3 +1,4 @@
+import { ritorno } from "@/lib/auth/ritorno";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
@@ -27,16 +28,28 @@ export async function middleware(request: NextRequest) {
           }
         },
       },
-    }
+    },
   );
 
   // Il solo chiamare getUser() rinnova il token se serve.
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const next = ritorno(request.nextUrl.pathname);
+  if (!user && next && request.method === "GET") {
+    const dest = new URL("/accedi", request.url);
+    dest.searchParams.set("next", next);
+    const redirect = NextResponse.redirect(dest);
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  }
 
   return response;
 }
 
 export const config = {
   // Tutto tranne asset statici e immagini ottimizzate.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|ico)$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|ico)$).*)",
+  ],
 };

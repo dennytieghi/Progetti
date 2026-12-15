@@ -6,7 +6,8 @@ import {
   Home,
   Inbox,
   MessageSquarePlus,
-  Plus,
+  CalendarDays,
+  ChevronDown,
   Settings,
   UserRound,
   Wallet,
@@ -14,15 +15,6 @@ import {
 import { it } from "@/lib/i18n/it";
 import { FEATURES } from "@/lib/features";
 import { cn } from "@/lib/cn";
-
-/**
- * Navigazione della classe (docs/DESIGN.md §Sidebar).
- * Da md in su: sidebar bianca con bordo destro, voce attiva su indaco
- * pieno, avatar con iniziali in fondo. Sotto md: barra in alto (i
- * genitori arrivano da WhatsApp sul telefono), stesse voci e stessi
- * colori. Icone SEMPRE con etichetta testuale (UX_PRINCIPLES).
- * Client component solo per evidenziare la voce attiva (usePathname).
- */
 
 interface NavItem {
   href: string;
@@ -58,7 +50,7 @@ export function AppHeader({
   const items: NavItem[] = isRepresentative
     ? [
         { href: base, label: it.bacheca.titolo, icon: Home },
-        { href: `${base}/nuovo`, label: it.bacheca.nuovoPost, icon: Plus },
+
         ...(FEATURES.richieste
           ? [
               {
@@ -75,7 +67,7 @@ export function AppHeader({
           icon: Wallet,
           badge: pendingDeclarationsCount,
         },
-        { href: `${base}/impostazioni`, label: it.impostazioni.titolo, icon: Settings },
+        { href: `${base}/impostazioni`, label: "Gestisci", icon: Settings },
       ]
     : [
         { href: base, label: it.bacheca.titolo, icon: Home },
@@ -89,18 +81,22 @@ export function AppHeader({
             ]
           : []),
         { href: `${base}/cassa`, label: it.cassa.titolo, icon: Wallet },
-        { href: "/account", label: it.account.titolo, icon: UserRound },
+        { href: "/account", label: "Profilo", icon: UserRound },
       ];
 
+  items.splice(1, 0, { href: base + "/calendario", label: "Agenda", icon: CalendarDays });
   // La bacheca è attiva anche sul dettaglio di un post (/p/...).
   function isActive(href: string): boolean {
-    if (href === base) return pathname === base || pathname.startsWith(`${base}/p/`);
+    if (href === base)
+      return (
+        pathname === base ||
+        pathname.startsWith(base + "/nuovo") ||
+        pathname.startsWith(`${base}/p/`)
+      );
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
-  const ruolo = isRepresentative
-    ? it.header.ruoloRappresentante
-    : it.header.ruoloGenitore;
+  const ruolo = isRepresentative ? it.header.ruoloRappresentante : it.header.ruoloGenitore;
 
   return (
     <>
@@ -126,7 +122,7 @@ export function AppHeader({
                     "flex min-h-12 items-center gap-2.5 rounded-full px-3.5 py-2 text-[16px] transition-colors",
                     active
                       ? "bg-brand font-semibold text-white"
-                      : "text-ink-soft hover:bg-paper-hover hover:text-ink"
+                      : "text-ink-soft hover:bg-paper-hover hover:text-ink",
                   )}
                 >
                   <item.icon className="size-5 shrink-0" aria-hidden />
@@ -149,58 +145,59 @@ export function AppHeader({
             {iniziali(displayName)}
           </span>
           <span className="min-w-0 text-[15px] leading-snug text-ink-faint">
-            <b className="block truncate text-[16px] font-semibold text-ink">
-              {displayName}
-            </b>
+            <b className="block truncate text-[16px] font-semibold text-ink">{displayName}</b>
             {ruolo}
           </span>
         </div>
       </aside>
 
-      {/* Barra in alto sotto md (telefono: touch target 48px) */}
-      <header className="no-print sticky top-0 z-40 border-b border-hairline bg-paper md:hidden">
-        <div className="px-4 pt-3">
-          <p className="font-display text-[15px] font-bold text-brand">{it.app.name}</p>
-          <h1 className="text-[22px] font-bold leading-tight">
-            {/* truncate spostato sullo span interno: il Link è flex per il target da 48px, e min-w-0 sullo span permette comunque il taglio con puntini */}
-            <Link
-              href="/classi"
-              className="flex min-h-12 w-full items-center underline-offset-4 hover:underline"
-            >
-              <span className="min-w-0 truncate">{className}</span>
-            </Link>
-          </h1>
-        </div>
-        <nav className="overflow-x-auto px-2">
-          <ul className="flex gap-1 py-1">
-            {items.map((item) => {
-              const active = isActive(item.href);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex min-h-12 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[16px] font-semibold",
-                      active
-                        ? "bg-brand text-white"
-                        : "text-ink-soft hover:bg-paper-hover hover:text-ink"
-                    )}
-                  >
-                    <item.icon className="size-5 shrink-0" aria-hidden />
-                    {item.label}
-                    {typeof item.badge === "number" && item.badge > 0 && (
-                      <span className="ml-0.5 rounded-full bg-urgente px-2 text-[14px] font-bold text-white">
-                        {item.badge}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+      <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-hairline bg-white px-4 py-2 md:hidden">
+        <Link
+          href="/classi"
+          className="flex min-h-12 min-w-0 items-center gap-2 font-semibold"
+          aria-label={className + " · Cambia classe"}
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand font-display font-bold text-white">
+            Ch
+          </span>
+          <span className="truncate">{className}</span>
+          <ChevronDown size={20} className="shrink-0" aria-hidden />
+        </Link>
+        {isRepresentative && (
+          <Link
+            href="/account"
+            className="grid size-12 shrink-0 place-items-center text-brand"
+            aria-label="Profilo"
+          >
+            <UserRound />
+          </Link>
+        )}
       </header>
+      <nav
+        aria-label="Classe"
+        className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-hairline bg-paper pt-1.5 pb-[calc(.375rem+env(safe-area-inset-bottom))] md:hidden"
+      >
+        {items.map(({ href, label, icon: Icon, badge }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={isActive(href) ? "page" : undefined}
+            className="flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[clamp(14px,4vw,16px)] font-medium text-ink-soft aria-[current=page]:font-bold aria-[current=page]:text-brand"
+          >
+            <span
+              className={cn("relative rounded-full px-4 py-1", isActive(href) && "bg-brand-tint")}
+            >
+              <Icon size={22} aria-hidden />
+              {!!badge && (
+                <span className="absolute -right-2 -top-1 rounded-full bg-danger px-1.5 text-sm text-white">
+                  {badge}
+                </span>
+              )}
+            </span>
+            {label}
+          </Link>
+        ))}
+      </nav>
     </>
   );
 }

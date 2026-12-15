@@ -10,11 +10,12 @@ import { initialFormState } from "@/lib/form-state";
 import { it } from "@/lib/i18n/it";
 import { entraAction } from "./actions";
 
-export function EntraForm({ prefilledCode }: { prefilledCode: string }) {
+export function EntraForm({ prefilledCode, next }: { prefilledCode: string; next: string }) {
   const [state, formAction] = useActionState(entraAction, initialFormState);
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
+      <input type="hidden" name="next" value={next} />
       {state.error && (
         <div aria-live="assertive">
           <Banner tone="danger">{state.error}</Banner>
@@ -61,7 +62,8 @@ export function EntraForm({ prefilledCode }: { prefilledCode: string }) {
         <p className="mt-1.5 text-[15px] text-ink-soft">{it.entra.emailSpiega}</p>
       </div>
 
-      <div>
+      <details>
+        <summary className="py-3 font-semibold text-brand">Aggiungi una nota (facoltativo)</summary>
         <Label htmlFor="note">{it.entra.notaLabel}</Label>
         <Textarea
           id="note"
@@ -71,7 +73,7 @@ export function EntraForm({ prefilledCode }: { prefilledCode: string }) {
           maxLength={300}
         />
         <p className="mt-1.5 text-[15px] text-ink-soft">{it.entra.notaSpiega}</p>
-      </div>
+      </details>
 
       <SubmitButton>{it.entra.invia}</SubmitButton>
     </form>
