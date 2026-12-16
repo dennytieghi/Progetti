@@ -92,9 +92,6 @@ export default async function PostDetailPage({
         <Card className="space-y-3 border-success/40 bg-success-light">
           <h2 className="text-[22px] font-bold text-success">{it.fatto.titolo}</h2>
           <p className="text-[16px]">{it.fatto.testo}</p>
-          <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border border-line bg-paper p-4 text-[16px]">
-            {whatsappText}
-          </pre>
           <SharePost text={whatsappText} />
         </Card>
       )}
@@ -248,10 +245,7 @@ export default async function PostDetailPage({
         <Card className="space-y-4">
           {fatto !== "1" && (
             <>
-              <h2 className="text-[20px] font-bold">{it.common.copiaWhatsapp}</h2>
-              <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border border-line bg-paper-soft p-4 text-[16px]">
-                {whatsappText}
-              </pre>
+              <h2 className="text-[20px] font-bold">Condividi messaggio</h2>
               <SharePost text={whatsappText} />
             </>
           )}

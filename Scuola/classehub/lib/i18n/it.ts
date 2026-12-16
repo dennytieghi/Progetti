@@ -249,7 +249,7 @@ export const it = {
   fatto: {
     titolo: "Fatto! Ora avvisa i genitori",
     testo:
-      "Copia il messaggio qui sotto e incollalo nel gruppo WhatsApp della classe. Contiene già il link.",
+      "Controlla il messaggio e scegli come condividerlo. Il link è già incluso.",
     vaiAlPost: "Vedi come lo vedranno i genitori",
     tornaBacheca: "Torna alla bacheca",
   },
@@ -531,9 +531,9 @@ export const it = {
     comePagareImposta: "Inserisci le coordinate",
 
     // Promemoria WhatsApp
-    promemoriaTitolo: "Chiedi i versamenti su WhatsApp",
+    promemoriaTitolo: "Condividi promemoria",
     promemoriaSpiega:
-      "Puoi modificare il testo come preferisci, poi copialo e incollalo nel gruppo. Ogni genitore, aprendo il link, vede la propria quota e decide se e quanto versare.",
+      "Puoi modificare il testo come preferisci, poi scegli come condividerlo. Ogni genitore, aprendo il link, vede la propria quota e decide se e quanto versare.",
     waTitolo: "CASSA DI CLASSE",
     waServono: "Servono nuovi versamenti",
     waTesto:

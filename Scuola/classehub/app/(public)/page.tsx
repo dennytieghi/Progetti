@@ -11,6 +11,10 @@ export default function LandingPage() {
         </h1>
         <p className="mt-4 text-ink-soft">Avvisi, scadenze e sondaggi sempre a portata di mano.</p>
       </div>
+      <a href="/prova.html" className="block rounded-2xl bg-brand-tint p-4 text-brand">
+        <strong>Prova con dati di fantasia →</strong>
+        <span className="block text-base">Esplora entrambi i ruoli senza registrazione.</span>
+      </a>
       <form
         action="/entra"
         method="get"
