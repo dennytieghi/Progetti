@@ -9,15 +9,13 @@ import { createServerClient } from "@supabase/ssr";
  */
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (path === "/prova.html") return NextResponse.next();
-  // Il pilota senza configurazione completa usa soltanto dati sintetici locali.
-  if (process.env.NODE_ENV === "production" &&
-      (!process.env.SUPABASE_SECRET_KEY || !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-       !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
+  if (path === "/prova.html" || path === "/pilota") return NextResponse.next();
+  // L'attivazione del prodotto completo richiede un rilascio separato.
+  if (process.env.NODE_ENV === "production") {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new NextResponse("Servizio in preparazione", { status: 503 });
     }
-    return NextResponse.redirect(new URL("/prova.html", request.url));
+    return NextResponse.redirect(new URL("/pilota", request.url));
   }
   let response = NextResponse.next({ request });
 
